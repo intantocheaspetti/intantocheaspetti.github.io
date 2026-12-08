@@ -6,6 +6,6 @@ L'unica cosa che ricorda sono i pezzi che hai già visto, così che il pulsante 
 
 Il sito è ospitato da GitHub, che per motivi di sicurezza registra l'indirizzo IP di ogni visita. Come lo tratta lo spiega la sua [informativa sulla privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
 
-Caratteri e immagini sono tutti all'interno di questo sito: le pagine non chiamano nessun altro servizio.
+Fonts e immagini sono tutti all'interno di questo sito: le pagine non chiamano nessun altro servizio.
 
 Se mi [scrivi](mailto:intantocheaspetti@proton.me), uso il tuo indirizzo solo per risponderti.
