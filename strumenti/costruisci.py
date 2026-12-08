@@ -391,12 +391,12 @@ def pagina_pezzo(imp, risorse, p, prec, succ, a_caso):
     corpo_testo = "\n".join(f"<p>{in_linea(x)}</p>" for x in p["paragrafi"])
     pulsanti = []
     if prec:
-        pulsanti.append(tasto(link(prec), f"‹ #{prec}", ' data-prec rel="prev"', f"Pezzo precedente, #{prec}"))
-    if a_caso:
-        pulsanti.append(tasto(link(a_caso), "una a caso", " data-caso", "Un pezzo a caso"))
+        pulsanti.append(tasto(link(prec), "‹", ' data-prec rel="prev"', f"Pezzo precedente, #{prec}"))
     pulsanti.append(tasto(link("archivio"), "archivio", " data-archivio", "Archivio"))
     if succ:
-        pulsanti.append(tasto(link(succ), f"#{succ} ›", ' data-succ rel="next"', f"Pezzo successivo, #{succ}"))
+        pulsanti.append(tasto(link(succ), "›", ' data-succ rel="next"', f"Pezzo successivo, #{succ}"))
+    if a_caso:
+        pulsanti.append(tasto(link(a_caso), "una a caso", " data-caso", "Un pezzo a caso"))
     return testa(imp, titolo, risorse, ["CourierPrime-Regular", "LibreCaslonText-Bold", "NothingYouCouldDo"], meta) + f"""<body data-n="{n}">
 <main class="pezzo">
 <div class="pezzo-foto">
@@ -651,7 +651,7 @@ def pagina_scrivi(imp, risorse):
 <p class="altri" id="altri-online" hidden><button class="pulsante evidenziato" type="button">[ mostra altri ]</button><span class="quanti"></span></p></section>
 <section id="box-pagine"><h2 class="sez">pagine</h2>
 <ul id="lista-pagine" class="righe"><li><span class="n">pagina</span><a href="#" data-pagina="privacy">Privacy</a></li></ul></section>
-<section id="box-ritirati" hidden><h2 class="sez">ritirati</h2>
+<section id="box-ritirati" hidden><h2 class="sez">nascosti</h2>
 <ul id="lista-ritirati" class="righe"></ul></section>
 <section class="legenda"><details>
 <summary><h2 class="sez"><span class="segno" aria-hidden="true">›</span>come si scrive <span class="quanti">Ctrl sul PC, Cmd sul Mac</span></h2></summary>
@@ -697,7 +697,7 @@ def pagina_scrivi(imp, risorse):
 <p class="misura"><span class="num" id="num-parole">0</span> <span class="un" id="un-parole">parole</span></p>
 <ol class="scala" id="scala"><li data-da="1" data-a="40">micro<small>fino a 40</small></li><li data-da="41" data-a="80">brevissimo<small>fino a 80</small></li><li data-da="150" data-a="200">breve<small>150-200</small></li><li data-da="280" data-a="350">medio<small>280-350</small></li><li data-da="420" data-a="500">lungo<small>420-500</small></li></ol></div>
 <div class="note-foto" id="note-foto"></div>
-<div class="azioni solo-online"><span><button class="pulsante" id="versioni" type="button">[ versioni ]</button><button class="pulsante" id="annulla-correzioni" type="button">[ annulla modifiche ]</button></span><button class="pulsante pericolo" id="ritira" type="button">[ ritira dal sito ]</button></div>
+<div class="azioni solo-online"><span><button class="pulsante" id="versioni" type="button">[ versioni ]</button><button class="pulsante" id="annulla-correzioni" type="button">[ annulla modifiche ]</button></span><button class="pulsante pericolo" id="ritira" type="button">[ nascondi ]</button></div>
 <div class="versioni" id="box-versioni" hidden><p class="et">versioni pubblicate</p><ul id="lista-versioni"></ul></div>
 <label class="alt"><span class="et">alt text</span><textarea id="alt" rows="2" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="Cosa si vede."></textarea></label>
 </div>
@@ -706,6 +706,7 @@ def pagina_scrivi(imp, risorse):
 <button id="torna-elenco" class="pulsante" type="button">[ elenco ]</button>
 <button id="vista" class="pulsante solo-pc" type="button">[ vista telefono ]</button>
 <a id="online" class="pulsante" target="_blank" rel="noopener" hidden>[ online ]</a>
+<button id="salva" class="pulsante" type="button">[ salva ]</button>
 <button id="pubblica" class="pulsante primario" type="button">[ pubblica ]</button>
 <button id="elimina-nuovo" class="pulsante pericolo" type="button" hidden>[ elimina ]</button>
 <p class="stato" id="stato" aria-live="polite"></p>

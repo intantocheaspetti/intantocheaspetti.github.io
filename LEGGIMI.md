@@ -49,13 +49,13 @@ L'indirizzo del sito più /scrivi (oggi intantocheaspetti.github.io/scrivi) è l
 - Prima di pubblicare chiede foto, titolo, alt text e testo.
 - La foto può essere di qualunque forma: entra centrata nel quadrato e con [ regola ] (nella fascia della Polaroid) la sposti, la ingrandisci o la rimpicciolisci. Accanto c'è [ cambia foto ]. Il quadrato si prepara quando pubblichi, al massimo 2048 px; i dati EXIF, posizione compresa, si tolgono sempre.
 - Sotto il testo, i dettagli: la riga di stato (numero del pezzo, "modifiche non pubblicate"), le parole contate con la misura in cui cade il testo (micro, brevissimo, breve, medio, lungo), le azioni e, per ultimo, l'alt text della foto (il testo alternativo, per chi non vede l'immagine).
-- Le bozze restano nel browser dove le scrivi: non passano dal telefono al PC e non finiscono nell'archivio pubblico.
+- Le bozze restano nel browser dove le scrivi: non passano dal telefono al PC e non finiscono nell'archivio pubblico. Si salvano da sole mentre scrivi; [ salva ], prima di [ pubblica ], mette da parte la bozza e torna all'elenco.
 - La home dell'editor mostra le bozze di questo dispositivo e i pezzi online come Polaroid, 20 alla volta con [ mostra altri ]; oltre i 20 pezzi c'è il campo per cercare un titolo o un numero. Da lì si riapre qualunque pezzo online per correggere titolo, testo, testo alternativo o sostituire la foto.
 - Nell'elenco, sotto i pezzi online, la sezione "pagine": da lì si modifica la privacy, impaginata come sul sito. [ pubblica ] la carica su GitHub come un pezzo.
 - [ annulla modifiche ] butta le correzioni non ancora pubblicate e riporta il pezzo com'è online. [ online ], nella barra, apre la pagina vera del pezzo. Per un pezzo nuovo, [ elimina ] accanto a [ pubblica ] butta la bozza (chiede conferma).
 - Dopo una pubblicazione, una pagina che il browser aveva già visto può restare com'era fino a 10 minuti: GitHub Pages la fa tenere in cache così, e non si cambia. Basta aspettare, oppure ricaricare con Ctrl+F5.
 - [ versioni ] mostra le versioni pubblicate di un pezzo; [ apri ] riporta una versione vecchia nell'editor, e se la pubblichi torna online al posto di quella attuale.
-- [ ritira dal sito ] toglie un pezzo da home, archivio e feed. Il suo numero non si riusa: l'elenco dei ritirati sta in `pezzi/ritirati.json`, e dall'elenco dell'editor si rimette online com'era. Testo e foto restano comunque nella storia dell'archivio, che è pubblico.
+- [ nascondi ] toglie un pezzo da home, archivio e feed. Il suo numero non si riusa: l'elenco dei nascosti sta in `pezzi/ritirati.json`, e dall'elenco dell'editor si rimette online com'era. Testo e foto restano comunque nella storia dell'archivio, che è pubblico.
 - Ogni pubblicazione è un solo caricamento su GitHub; in un paio di minuti il pezzo è online e l'editor lo dice.
 
 Prima configurazione, una volta sola: su GitHub crea una chiave (fine-grained token) limitata all'archivio del sito, con Contents in lettura e scrittura e Actions in lettura, poi apri /scrivi, incollala e scegli la password (almeno 16 caratteri, generata da Bitwarden). Per cambiare password o chiave c'è il pulsante in fondo all'elenco.
