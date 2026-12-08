@@ -306,7 +306,7 @@ button.pulsante { border: 0; background: none; font-family: var(--courier); }
   .vista-telefono .editor .pezzo-foto .polaroid { border-radius: 4px; }
   .vista-telefono .editor .pezzo-testo { min-height: 0; display: block; padding: 0 20px 140px; }
   .vista-telefono .editor .pezzo-testo > * { max-width: none; }
-  .vista-telefono .editor .titolo { margin-top: -16px; padding-left: 28px; }
+  .vista-telefono .editor .titolo { margin-top: -16px; padding-left: 28px; margin-bottom: calc(var(--corpo) * 2.53); }
   .vista-telefono .editor .pezzo-foto .nome-sito { position: static; margin: 8px 0 20px; }
 }
 
