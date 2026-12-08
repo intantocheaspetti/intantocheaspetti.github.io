@@ -695,7 +695,7 @@ def pagina_scrivi(imp, risorse):
 <p class="riga-stato"><span id="stato-pezzo"></span><span id="stato-modifiche" class="mod"></span></p>
 <div class="gruppo"><p class="et">lunghezza</p>
 <p class="misura"><span class="num" id="num-parole">0</span> <span class="un" id="un-parole">parole</span></p>
-<ol class="scala" id="scala"><li data-da="1" data-a="40">micro<small>fino a 40</small></li><li data-da="41" data-a="80">brevissimo<small>fino a 80</small></li><li data-da="150" data-a="200">breve<small>150-200</small></li><li data-da="280" data-a="350">medio<small>280-350</small></li><li data-da="420" data-a="500">lungo<small>420-500</small></li></ol></div>
+<ol class="scala" id="scala"><li data-da="1" data-a="40">micro<small>fino a 40</small></li><li data-da="41" data-a="80">brevissimo<small>fino a 80</small></li><li data-da="81" data-a="200">breve<small>fino a 200</small></li><li data-da="201" data-a="350">medio<small>fino a 350</small></li><li data-da="351" data-a="500">lungo<small>fino a 500</small></li></ol></div>
 <div class="note-foto" id="note-foto"></div>
 <div class="azioni solo-online"><span><button class="pulsante" id="versioni" type="button">[ versioni ]</button><button class="pulsante" id="annulla-correzioni" type="button">[ annulla modifiche ]</button></span><button class="pulsante pericolo" id="ritira" type="button">[ nascondi ]</button></div>
 <div class="versioni" id="box-versioni" hidden><p class="et">versioni pubblicate</p><ul id="lista-versioni"></ul></div>
