@@ -703,7 +703,6 @@ def pagina_scrivi(imp, risorse):
 </div>
 </div>
 <div class="barra">
-<button id="torna-elenco" class="pulsante" type="button">[ elenco ]</button>
 <button id="vista" class="pulsante solo-pc" type="button">[ vista telefono ]</button>
 <a id="online" class="pulsante" target="_blank" rel="noopener" hidden>[ online ]</a>
 <button id="salva" class="pulsante" type="button">[ salva ]</button>
