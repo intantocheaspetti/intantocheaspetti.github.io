@@ -1,0 +1,11 @@
+Privacy
+
+Questo sito non usa cookie di profilazione e non raccoglie statistiche sulle visite.
+
+L'unica cosa che ricorda sono i pezzi che hai già visto, perché il pulsante "una a caso" non te li riproponga. Resta nel tuo browser, non la riceve nessuno e si cancella quando chiudi la pagina.
+
+Il sito è ospitato da GitHub, che per motivi di sicurezza registra l'indirizzo IP di ogni visita. Come lo tratta lo spiega la sua [informativa sulla privacy](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+Caratteri e immagini stanno tutti su questo sito: le pagine non chiamano nessun altro servizio.
+
+Se mi [scrivi](mailto:intantocheaspetti@proton.me), uso il tuo indirizzo solo per risponderti.
