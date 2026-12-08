@@ -4,8 +4,8 @@
    NUMERI e FOTO li scrive il programma che costruisce il sito. */
 (function () {
   "use strict";
-  var NUMERI = [1];
-  var FOTO = {"1":["37c48a97",1600]};      // numero -> [versione della foto, lato più grande]
+  var NUMERI = [1,2];
+  var FOTO = {"1":["37c48a97",1600],"2":["dcc4b02e",1600]};      // numero -> [versione della foto, lato più grande]
   var EST = "";
   var TAGLI = [480, 800, 1200, 1600];
 
