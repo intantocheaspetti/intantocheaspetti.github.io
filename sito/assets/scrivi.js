@@ -660,7 +660,6 @@
     cambiaTaglio(function (t) { t.z *= Math.exp(-e.deltaY * 0.0015); });
   }, { passive: false });
 
-  $("#torna-elenco").addEventListener("click", function () { salvaBozza(true); apriElenco(); });
   // [ salva ]: mette da parte la bozza su questo dispositivo e torna all'elenco, dicendolo.
   $("#salva").addEventListener("click", async function () {
     var b = bozza, cosa = !b.modificata ? "" :
