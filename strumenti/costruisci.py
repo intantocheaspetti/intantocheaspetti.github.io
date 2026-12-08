@@ -727,12 +727,10 @@ def feed(imp, pezzi):
     assoluto = imp["indirizzo"].rstrip("/")
     voci = []
     for p in reversed(pezzi[-50:]):
-        f = p["foto"]
-        img = f'{assoluto}/{f["url"][min(f["tagli"], key=lambda t: abs(t - 1200))]}'
-        corpo = f'<p><img src="{img}" alt="{esc(p["alt"])}"></p>' + "".join(
-            "<p>" + in_linea(x).replace("\n", "<br>\n") + "</p>" for x in p["paragrafi"])
+        # Solo l'avviso: il pezzo si legge sul sito.
+        corpo = f'<p>C\'è un pezzo nuovo. <a href="{assoluto}/{p["n"]}">[ LEGGILO ]</a></p>'
         voci.append(f"""<item>
-<title>{esc(p['titolo'])}</title>
+<title>#{p['n']} · {esc(p['titolo'])}</title>
 <link>{assoluto}/{p['n']}</link>
 <guid isPermaLink="true">{assoluto}/{p['n']}</guid>
 <pubDate>{format_datetime(p['data'])}</pubDate>
