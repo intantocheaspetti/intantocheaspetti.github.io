@@ -94,16 +94,19 @@ a { color: inherit; }
   margin: 0 0 1.68em;
   white-space: pre-line;
 }
-/* Parole lunghissime: sillabazione italiana solo per le parole molto lunghe (da 16 lettere nel
-   testo, da 12 nei titoli, dove il browser lo sa fare) e, se non sa sillabare, a capo comunque
-   invece di uscire dalla colonna. */
-.titolo, .testo p {
-  overflow-wrap: anywhere;
-  -webkit-hyphens: auto;
-  hyphens: auto;
-  hyphenate-limit-chars: 16 6 6;
+/* Parole lunghissime: a capo comunque invece di uscire dalla colonna. La sillabazione italiana
+   vale solo per le parole molto lunghe (da 16 lettere nel testo, da 12 nei titoli), quindi solo nei
+   browser che sanno rispettare questo limite (Chrome, Firefox). Safari non lo conosce e senza limite
+   spezzerebbe una parola ogni tre o quattro righe: lì niente sillabazione. */
+.titolo, .testo p { overflow-wrap: anywhere; }
+@supports (hyphenate-limit-chars: 16 6 6) {
+  .titolo, .testo p {
+    -webkit-hyphens: auto;
+    hyphens: auto;
+    hyphenate-limit-chars: 16 6 6;
+  }
+  .titolo { hyphenate-limit-chars: 12 5 5; }
 }
-.titolo { hyphenate-limit-chars: 12 5 5; }
 .testo p:last-child { margin-bottom: 0; }
 .testo em { font-style: italic; }
 /* stili del testo: **grassetto**, ~~barrato~~, ==evidenziato==, __sottolineato__ (senza margini: le righe vanno a capo come nell'editor) */
