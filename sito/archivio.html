@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Archivio – Intanto che aspetti</title>
+<meta name="theme-color" content="#1F1914">
+<link rel="icon" href="assets/grafiche/icona.svg?v=2423baa6" type="image/svg+xml">
+<link rel="preload" href="assets/caratteri/CourierPrime-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/caratteri/NothingYouCouldDo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/stile.css?v=14d0dfff">
+<link rel="alternate" type="application/rss+xml" title="Intanto che aspetti" href="feed.xml">
+</head>
+<body>
+<main class="archivio">
+<div class="archivio-testa">
+<h1><a href="./">intanto che aspetti</a> · archivio</h1>
+<a class="pulsante" href="./" data-torna><span aria-hidden="true">[ </span>torna al pezzo<span aria-hidden="true"> ]</span></a>
+</div>
+<div class="griglia">
+
+</div>
+<footer class="piede">
+<p>© 2026 · <a href="feed.xml">rss</a> · <a href="privacy">privacy</a> · human made</p>
+</footer>
+</main>
+<script>document.querySelectorAll("img.sfuma").forEach(function(i){if(i.complete)return;i.classList.add("attesa");i.addEventListener("load",function(){i.classList.remove("attesa")},{once:true})})</script>
+<script type="speculationrules">
+{"prerender": [{"source": "document", "where": {"selector_matches": ".pulsanti a, .griglia a"}, "eagerness": "moderate"}]}
+</script>
+<script src="assets/sito.js?v=38f20b1b" defer></script>
+</body>
+</html>

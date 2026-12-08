@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Scrivi – Intanto che aspetti</title>
+<meta name="theme-color" content="#1F1914">
+<link rel="icon" href="assets/grafiche/icona.svg?v=2423baa6" type="image/svg+xml">
+<link rel="preload" href="assets/caratteri/CourierPrime-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/caratteri/LibreCaslonText-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/caratteri/NothingYouCouldDo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/stile.css?v=14d0dfff">
+<link rel="alternate" type="application/rss+xml" title="Intanto che aspetti" href="feed.xml">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="scrivi.webmanifest">
+<link rel="apple-touch-icon" href="assets/grafiche/icona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scrivi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="assets/scrivi.css?v=1a9755be">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'self'">
+</head>
+<body data-archivio="intantocheaspetti/intantocheaspetti.github.io" data-ramo="main" data-api="https://api.github.com" data-sito="https://intantocheaspetti.github.io">
+
+<noscript><main class="servizio">
+<p class="testa-sito"><a class="nome-sito" href="./">intanto che aspetti</a></p>
+<h1 class="titolo"><span class="ev t1">Scrivi</span></h1>
+<p>Per scrivere serve JavaScript acceso.</p>
+</main></noscript>
+
+<main id="accesso" class="scrivi-vista servizio" hidden>
+<p class="testa-sito"><a class="nome-sito" href="./">intanto che aspetti</a></p>
+<h1 class="titolo"><span class="ev t1">Scrivi</span></h1>
+<form id="form-accesso" autocomplete="on">
+<label class="campo"><span>utente</span><input name="username" autocomplete="username" value="scrivi" readonly></label>
+<label class="campo"><span>password</span><input id="password" name="password" type="password" autocomplete="current-password" required></label>
+<nav class="pulsanti"><button class="pulsante" type="submit"><span aria-hidden="true">[ </span>entra<span aria-hidden="true"> ]</span></button></nav>
+<p id="msg-accesso" class="tenue" aria-live="polite"></p>
+</form>
+</main>
+
+<main id="prima" class="scrivi-vista servizio" hidden>
+<p class="testa-sito"><a class="nome-sito" href="./">intanto che aspetti</a></p>
+<h1 class="titolo"><span class="ev t0">Prima configurazione</span></h1>
+<p>Serve una volta sola. /scrivi pubblica parlando direttamente con GitHub, e per farlo usa una chiave che dai tu. La chiave viene salvata nell'archivio cifrata con la password che scegli qui: da quel momento, su qualunque telefono o computer, basta la password.</p>
+<div class="riquadro-nota"><ol>
+<li>Su GitHub, dall'account del sito: Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.</li>
+<li>Repository access: Only select repositories, e scegli l'archivio del sito.</li>
+<li>Permissions, Repository: Contents in lettura e scrittura; Actions in sola lettura (serve a sapere quando il pezzo è online).</li>
+<li>Expiration: nessuna scadenza, oppure un anno (poi si rifà da qui).</li>
+</ol></div>
+<form id="form-prima" autocomplete="on">
+<input name="username" autocomplete="username" value="scrivi" hidden readonly>
+<label class="campo"><span>chiave di GitHub</span><input id="nuovo-token" type="password" autocomplete="off" required></label>
+<label class="campo"><span>password nuova (almeno 16 caratteri: falla generare da Bitwarden)</span><input id="nuova-password" name="password" type="password" autocomplete="new-password" required></label>
+<label class="campo"><span>ripeti la password</span><input id="ripeti-password" type="password" autocomplete="new-password" required></label>
+<nav class="pulsanti"><button class="pulsante" type="submit"><span aria-hidden="true">[ </span>salva ed entra<span aria-hidden="true"> ]</span></button></nav>
+<p id="msg-prima" class="tenue" aria-live="polite"></p>
+</form>
+</main>
+
+<main id="elenco" class="scrivi-vista servizio elenco" hidden>
+<p class="testa-sito"><a class="nome-sito" href="./">intanto che aspetti</a></p>
+<div class="elenco-testa"><h1 class="titolo"><span class="ev t1">Scrivi</span></h1><span class="dx"><button id="nuovo" class="pulsante piu" type="button" aria-label="Nuovo pezzo">[ + ]</button><button id="esci" class="pulsante" type="button">[ esci ]</button></span></div>
+<p id="stato-elenco" class="tenue" aria-live="polite"></p>
+<section id="box-bozze" hidden><h2 class="sez">bozze <span class="quanti">su questo dispositivo</span></h2>
+<ul id="lista-bozze" class="righe"></ul></section>
+<section><div class="sez sez-online"><h2>online <span class="quanti" id="quanti-online"></span></h2><input id="cerca" class="cerca" type="search" placeholder="cerca titolo o numero" aria-label="Cerca titolo o numero" autocomplete="off" spellcheck="false" hidden></div>
+<div id="griglia-online" class="griglia griglia-scrivi"></div>
+<p class="altri" id="altri-online" hidden><button class="pulsante evidenziato" type="button">[ mostra altri ]</button><span class="quanti"></span></p></section>
+<section id="box-pagine"><h2 class="sez">pagine</h2>
+<ul id="lista-pagine" class="righe"><li><span class="n">pagina</span><a href="#" data-pagina="privacy">Privacy</a></li></ul></section>
+<section id="box-ritirati" hidden><h2 class="sez">ritirati</h2>
+<ul id="lista-ritirati" class="righe"></ul></section>
+<section class="legenda"><details>
+<summary><h2 class="sez"><span class="segno" aria-hidden="true">›</span>come si scrive <span class="quanti">Ctrl sul PC, Cmd sul Mac</span></h2></summary>
+<dl class="testo">
+<dt>*corsivo*</dt><dd><em>corsivo</em></dd><dd class="tasto">Ctrl+I</dd>
+<dt>**grassetto**</dt><dd><strong>grassetto</strong></dd><dd class="tasto">Ctrl+B</dd>
+<dt>~~barrato~~</dt><dd><s>barrato</s></dd><dd class="tasto">Ctrl+Shift+X</dd>
+<dt>==evidenziato==</dt><dd><mark>evidenziato</mark></dd><dd class="tasto">Ctrl+E</dd>
+<dt>__sottolineato__</dt><dd><u>sottolineato</u></dd><dd class="tasto">Ctrl+U</dd>
+<dt>[parole](https://…)</dt><dd><a>link</a></dd><dd class="tasto">Ctrl+K</dd>
+<dt>[parole](mailto:…)</dt><dd><a class="giallo">link email</a></dd><dd class="tasto"></dd>
+<dt>riga vuota</dt><dd>paragrafo nuovo</dd><dd class="tasto"></dd>
+</dl></details></section>
+<nav class="piede-scrivi"><button id="cambia-chiave" class="pulsante" type="button">[ cambia password o chiave ]</button></nav>
+</main>
+
+<main id="editor" class="scrivi-vista pezzo editor" hidden>
+<div class="pezzo-foto">
+<a class="nome-sito" href="./">intanto che aspetti</a>
+<div class="apri-foto">
+<div class="polaroid p0" id="polaroid">
+<div class="finestra" id="finestra">
+<button class="foto-vuota" id="foto-vuota" type="button"><span aria-hidden="true">[&nbsp;</span>scegli la foto<span aria-hidden="true">&nbsp;]</span></button>
+<img id="foto-img" alt="" hidden draggable="false">
+</div>
+<div class="comandi-foto" id="comandi-foto" hidden>
+<button id="regola" class="pulsante" type="button">[ regola ]</button><button id="cambia-foto" class="pulsante" type="button">[ cambia foto ]</button>
+<span id="comandi-regola" hidden><button id="meno" class="pulsante" type="button" aria-label="Rimpicciolisci">[ − ]</button><button id="piu" class="pulsante" type="button" aria-label="Ingrandisci">[ + ]</button><button id="centra" class="pulsante" type="button">[ centra ]</button><button id="fatto" class="pulsante" type="button">[ fatto ]</button></span>
+</div>
+<span class="mano" id="mano" aria-hidden="true"></span>
+</div>
+</div>
+</div>
+<div class="pezzo-testo">
+<p class="testa-sito solo-pagina"><a class="nome-sito" href="./">intanto che aspetti</a></p>
+<article class="testo">
+<h1 class="titolo"><span class="ev t0" id="titolo" contenteditable="true" spellcheck="false" autocorrect="off" autocomplete="off" role="textbox" aria-label="Titolo"></span></h1>
+<div class="scrittura"><div class="specchio" id="specchio" aria-hidden="true"></div><textarea id="testo" aria-label="Testo" lang="it" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="Scrivi."></textarea></div>
+</article>
+<div class="dettagli">
+<p class="riga-stato"><span id="stato-pezzo"></span><span id="stato-modifiche" class="mod"></span></p>
+<div class="gruppo"><p class="et">lunghezza</p>
+<p class="misura"><span class="num" id="num-parole">0</span> <span class="un" id="un-parole">parole</span></p>
+<ol class="scala" id="scala"><li data-da="1" data-a="40">micro<small>fino a 40</small></li><li data-da="41" data-a="80">brevissimo<small>fino a 80</small></li><li data-da="150" data-a="200">breve<small>150-200</small></li><li data-da="280" data-a="350">medio<small>280-350</small></li><li data-da="420" data-a="500">lungo<small>420-500</small></li></ol></div>
+<div class="note-foto" id="note-foto"></div>
+<div class="azioni solo-online"><span><button class="pulsante" id="versioni" type="button">[ versioni ]</button><button class="pulsante" id="annulla-correzioni" type="button">[ annulla modifiche ]</button></span><button class="pulsante pericolo" id="ritira" type="button">[ ritira dal sito ]</button></div>
+<div class="versioni" id="box-versioni" hidden><p class="et">versioni pubblicate</p><ul id="lista-versioni"></ul></div>
+<label class="alt"><span class="et">alt text</span><textarea id="alt" rows="2" spellcheck="false" autocorrect="off" autocomplete="off" placeholder="Cosa si vede."></textarea></label>
+</div>
+</div>
+<div class="barra">
+<button id="torna-elenco" class="pulsante" type="button">[ elenco ]</button>
+<button id="vista" class="pulsante solo-pc" type="button">[ vista telefono ]</button>
+<a id="online" class="pulsante" target="_blank" rel="noopener" hidden>[ online ]</a>
+<button id="pubblica" class="pulsante primario" type="button">[ pubblica ]</button>
+<button id="elimina-nuovo" class="pulsante pericolo" type="button" hidden>[ elimina ]</button>
+<p class="stato" id="stato" aria-live="polite"></p>
+</div>
+</main>
+
+<div class="conferma" id="conferma" hidden role="dialog" aria-modal="true">
+<div><p id="conferma-testo"></p>
+<nav class="pulsanti"><button id="conferma-si" class="pulsante" type="button"></button><button id="conferma-no" class="pulsante" type="button">[ annulla ]</button></nav></div>
+</div>
+<input type="file" id="file-foto" accept="image/jpeg,image/*" hidden>
+<script src="assets/scrivi.js?v=68d42ac2" defer></script>
+</body>
+</html>

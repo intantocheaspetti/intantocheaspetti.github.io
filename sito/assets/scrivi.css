@@ -1,0 +1,368 @@
+/* Editor /scrivi: usa stile.css del sito e aggiunge solo quello che serve per scrivere. */
+
+/* ---------- accesso e pagine di servizio ---------- */
+
+.servizio { max-width: 600px; margin: 0 auto; padding: 40px 20px 36px; }
+.servizio .titolo { margin-bottom: 24px; }
+.servizio p { margin: 0 0 1.2em; }
+.tenue { color: var(--tenue); }
+.campo { display: block; margin: 0 0 18px; }
+.campo span { display: block; margin-bottom: 6px; font-size: 13px; color: var(--tenue); letter-spacing: 0.04em; }
+.campo input {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--riga);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--testo);
+  font: inherit;
+  font-size: 16px; /* sotto i 16px l'iPhone ingrandisce la pagina */
+}
+.campo input:focus { outline: 1px dashed var(--tenue); outline-offset: 2px; }
+.campo input[readonly] { color: var(--tenue); }
+.avviso { color: #E9B949; }
+.riquadro-nota { margin: 0 0 1.2em; padding-left: 14px; border-left: 1px solid var(--riga); font-size: 14px; color: var(--tenue); }
+.riquadro-nota ol { margin: 0; padding-left: 18px; }
+button.pulsante { border: 0; background: none; font-family: var(--courier); }
+.pulsante[disabled] { opacity: 0.4; cursor: default; }
+
+/* ---------- elenco (la home di /scrivi) ---------- */
+
+.servizio.elenco { max-width: 1040px; }
+.elenco-testa { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.elenco-testa .titolo { margin: 0; }
+.elenco-testa .dx { display: flex; gap: 22px; align-items: center; }
+.elenco-testa .pulsante { color: var(--tenue); }
+.elenco-testa .pulsante.piu { font-size: 20px; letter-spacing: 0; color: var(--testo); padding: 4px 0; }
+#stato-elenco { min-height: 1.6em; margin: 0 0 16px; font-size: 14px; }
+#stato-elenco:empty { min-height: 0; margin: 0 0 24px; }
+.elenco section { margin: 0 0 56px; }
+.sez { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; }
+.sez, .sez h2 { font-size: 12px; font-weight: 400; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tenue); }
+.sez h2 { margin: 0; }
+.sez .quanti { margin-left: 0.6em; opacity: 0.7; }
+.cerca {
+  margin-left: auto;
+  width: 240px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--riga);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--testo);
+  font: 13px var(--courier);   /* l'iPhone non ingrandisce: maximum-scale=1 in scrivi.html */
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cerca::placeholder { color: rgba(176, 162, 140, 0.7); }
+
+/* bozze e ritirati: righe sottili */
+.righe { list-style: none; margin: 0; padding: 0; }
+.righe li { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; padding: 10px 0; border-top: 1px solid rgba(238, 227, 207, 0.10); font-size: 15px; }
+.righe li:last-child { border-bottom: 1px solid rgba(238, 227, 207, 0.10); }
+.righe .n { flex: 0 0 4.5em; color: var(--tenue); font-size: 13px; }
+.righe a { flex: 1 1 12em; min-width: 0; color: var(--testo); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
+.righe .quando { color: var(--tenue); font-size: 12px; white-space: nowrap; }
+.righe .pulsante { padding: 0; font-size: 12px; color: var(--tenue); }
+#lista-ritirati a { color: var(--tenue); cursor: default; }
+
+/* pezzi online: Polaroid in griglia con il titolo sotto */
+.griglia-scrivi a { color: var(--testo); font-size: 13px; cursor: pointer; }
+.griglia-scrivi .finestra { background: #2a231d; }
+.griglia-scrivi .t { display: block; margin-top: 8px; line-height: 1.35; overflow-wrap: anywhere; }
+.griglia-scrivi .vuoto { grid-column: 1 / -1; margin: 0; color: var(--tenue); font-size: 14px; }
+.elenco .altri { margin-top: 36px; }
+.elenco .altri .pulsante { font-size: 15px; letter-spacing: 0.1em; padding: 10px 0.7em; }
+.piede-scrivi { padding-top: 18px; border-top: 1px solid var(--riga); }
+.piede-scrivi .pulsante { color: var(--tenue); }
+
+/* ---------- editor ---------- */
+
+.editor .pezzo-testo { padding-bottom: 120px; }
+.editor .apri-foto { cursor: pointer; }
+/* la finestra della Polaroid: dentro la foto si sposta e cambia misura */
+.finestra {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #120F0C;
+  border-radius: 0.5px;
+  touch-action: auto;
+}
+.finestra.regolando { touch-action: none; cursor: grab; outline: 1px dashed rgba(36, 53, 122, 0.7); outline-offset: 3px; }
+.finestra.regolando:active { cursor: grabbing; }
+.polaroid .finestra img {
+  position: absolute;
+  max-width: none;
+  aspect-ratio: auto;
+  object-fit: fill;
+  transform: translate(-50%, -50%);
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.foto-vuota {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #2A231D;
+  color: #B0A28C;
+  font: 13px var(--courier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* comandi scritti nella fascia bianca della Polaroid, a sinistra (il numero sta a destra) */
+.comandi-foto {
+  position: absolute;
+  left: 4.5%;
+  top: 107.5cqw;   /* cqw qui conta la larghezza della foto, non della cornice */
+  display: flex;
+  gap: 0 3cqw;
+  z-index: 3;
+}
+.comandi-foto span { display: flex; gap: 0 3cqw; }
+.comandi-foto .pulsante { padding: 4px 0; font-size: 12px; letter-spacing: 0.04em; color: #5A4E40; }
+
+/* titolo scritto direttamente dentro l'evidenziatore */
+.editor .titolo .ev { outline: none; cursor: text; }
+.editor .titolo .ev:empty::before { content: "Titolo"; color: rgba(31, 25, 20, 0.45); }
+
+/* testo: una textarea che sembra il testo del sito, con sotto uno specchio che disegna i segnetti */
+.scrittura { position: relative; margin: 0 0 1.6em; }
+.scrittura textarea, .specchio {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-size: var(--corpo);
+  line-height: 1.66;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+}
+/* il testo si vede nello specchio (stili e link compresi); la textarea sopra è trasparente
+   e tiene solo il cursore e la selezione. Il Courier è a larghezza fissa anche in corsivo: le righe coincidono. */
+.scrittura textarea {
+  position: relative;
+  z-index: 1;
+  min-height: 9em;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: #FFE14A;
+}
+.scrittura textarea:focus { outline: none; }
+.scrittura textarea::placeholder { color: rgba(176, 162, 140, 0.6); }
+.specchio { position: absolute; inset: 0; color: var(--testo); pointer-events: none; }
+.specchio em { font-style: italic; }
+.specchio .ast { color: var(--tenue); opacity: 0.55; }
+.specchio div { position: relative; min-height: 1.66em; }
+/* riga attaccata a quella sopra (un solo a capo): segnetto a margine, solo nell'editor */
+.specchio div.attaccata::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 0.35em;
+  height: 0.9em;
+  border-left: 2px solid rgba(233, 185, 73, 0.75);
+}
+
+/* dettagli: riga di stato, lunghezza, azioni e, per ultimo, il testo alternativo */
+.dettagli { margin-top: 64px; font-size: 14px; }
+.riga-stato {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0 0 26px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--riga);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+.riga-stato .mod { color: #E9B949; }
+.dettagli .gruppo { margin: 0 0 28px; }
+.dettagli .et { display: block; margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tenue); }
+.misura { margin: 0 0 10px; }
+.misura .num { font-size: 22px; color: var(--testo); }
+.misura .un { margin-left: 6px; color: var(--tenue); }
+.scala { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; list-style: none; margin: 0; padding: 0; }
+.scala li { padding-top: 6px; border-top: 3px solid rgba(238, 227, 207, 0.14); font-size: 11px; line-height: 1.3; color: var(--tenue); overflow-wrap: anywhere; }
+.scala li small { display: block; font-size: 10px; opacity: 0.7; }
+.scala li.qui { border-top-color: #FFE14A; color: var(--testo); }
+.dettagli .azioni { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px; padding: 10px 0; border-top: 1px solid var(--riga); border-bottom: 1px solid var(--riga); }
+.dettagli .azioni > span { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.dettagli .azioni .pulsante { padding: 4px 0; }
+.pulsante.pericolo { color: #F0907A; }
+/* il testo alternativo: spento e piccolo, ma obbligatorio per pubblicare */
+.dettagli .alt { display: block; margin-top: 22px; opacity: 0.75; }
+.dettagli .alt .et { margin-bottom: 4px; font-size: 11px; }
+.dettagli .alt textarea {
+  display: block;
+  width: 100%;
+  min-height: 2.9em;
+  padding: 2px 0 6px;
+  border: 0;
+  border-bottom: 1px dashed rgba(238, 227, 207, 0.18);
+  border-radius: 0;
+  background: transparent;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 13px;   /* piccolo: l'iPhone non ingrandisce la pagina grazie a maximum-scale=1 in scrivi.html */
+  line-height: 1.45;
+  resize: none;
+  overflow: hidden;
+}
+.dettagli .alt textarea:focus { outline: none; border-bottom-color: var(--tenue); color: var(--testo); }
+.dettagli .alt:focus-within { opacity: 1; }
+.note-foto { margin: 0 0 18px; }
+.note-foto p { margin: 0 0 6px; }
+
+/* barra in basso, sempre a portata di pollice */
+.barra {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 22px;
+  padding: 6px 16px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(238, 227, 207, 0.22);
+  background: rgba(16, 13, 10, 0.97);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+}
+.barra .stato { flex-basis: 100%; text-align: center; font-size: 13px; color: var(--tenue); min-height: 0; }
+.barra .stato:empty { display: none; }
+
+/* finestra di conferma, al posto di alert() */
+.conferma {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(11, 11, 11, 0.8);
+}
+.conferma > div { max-width: 420px; padding: 24px 24px 12px; background: #2A231D; border: 1px solid var(--riga); }
+.conferma p { margin: 0 0 12px; }
+.conferma .pulsanti { margin-top: 12px; padding-top: 6px; }
+
+@media (min-width: 1000px) {
+  .editor .pezzo-testo { padding-bottom: 140px; }
+  .servizio { padding-top: 96px; }
+  .servizio.elenco { padding: 72px 48px; }
+}
+
+/* l'attributo hidden vince sempre, anche sulle regole del sito (es. .polaroid img) */
+[hidden] { display: none !important; }
+
+
+/* versioni pubblicate di un pezzo online */
+.versioni { margin: 4px 0 16px; }
+#lista-versioni { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+#lista-versioni li { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--riga); }
+#lista-versioni .cosa { color: var(--tenue); flex: 1; }
+#lista-versioni .pulsante { padding: 0; font-size: 12px; }
+#lista-versioni .ora { color: var(--tenue); font-size: 12px; }
+
+.solo-pc { display: none; }
+
+@media (min-width: 1000px) {
+  .solo-pc { display: inline-block; }
+
+  /* vista telefono dal PC: la colonna di un telefono da 390 px, con le misure del telefono */
+  .vista-telefono .editor.pezzo {
+    display: block;
+    width: 390px;
+    max-width: 390px;
+    margin: 24px auto 0;
+    min-height: calc(100vh - 24px);
+    outline: 1px solid var(--riga);
+    --corpo: 16.1px;
+    --titolo: 26px;
+    font-size: 16.1px;
+  }
+  .vista-telefono .editor .pezzo-foto { position: static; height: auto; padding: 32px 20px 0; display: block; }
+  .vista-telefono .editor .apri-foto { width: 273px; margin: 0; }
+  .vista-telefono .editor .pezzo-foto .polaroid { border-radius: 4px; }
+  .vista-telefono .editor .pezzo-testo { min-height: 0; display: block; padding: 0 20px 140px; }
+  .vista-telefono .editor .pezzo-testo > * { max-width: none; }
+  .vista-telefono .editor .titolo { margin-top: -16px; padding-left: 28px; }
+  .vista-telefono .editor .pezzo-foto .nome-sito { position: static; margin: 8px 0 20px; }
+}
+
+/* ---------- interfaccia dell'editor: misure fisse, uguali in vista telefono e computer ---------- */
+
+.editor .barra .pulsante,
+.editor .dettagli .pulsante,
+.editor #lista-versioni .pulsante,
+.servizio .pulsante { font-size: 12px; letter-spacing: 0.08em; }
+.editor .barra .pulsante { padding: 10px 0; }
+
+/* il gesto principale, evidenziato come i titoli */
+.pulsante.primario,
+.pulsante.evidenziato,
+.editor .barra .pulsante.primario {
+  padding-left: 0.5em;
+  padding-right: 0.5em;
+  color: #1F1914;
+  background: url("grafiche/tratto-2.svg") center / 100% 100% no-repeat;
+}
+.pulsante.primario[disabled] { opacity: 0.5; }
+
+/* ---------- una pagina fissa (privacy): impaginata come sul sito, senza foto né dettagli del pezzo ---------- */
+
+.solo-pagina { display: none; }
+.modo-pagina .editor .solo-pagina { display: block; }
+.modo-pagina .editor .pezzo-foto,
+.modo-pagina .editor .dettagli .gruppo,
+.modo-pagina .editor .dettagli .note-foto,
+.modo-pagina .editor .dettagli .alt,
+.modo-pagina .editor #versioni,
+.modo-pagina .editor #ritira,
+.modo-pagina .editor #box-versioni { display: none !important; }
+.modo-pagina .editor.pezzo { display: block; max-width: 600px; margin: 0 auto; padding: 40px 20px 0; }
+.modo-pagina .editor .pezzo-testo { display: block; min-height: 0; padding: 0 0 140px; }
+.modo-pagina .editor .pezzo-testo > * { max-width: none; }
+.modo-pagina .editor .titolo { margin-top: 0; padding-left: 0; margin-bottom: calc(var(--corpo) * 1.6); }
+@media (min-width: 1000px) {
+  .modo-pagina .editor.pezzo { max-width: 640px; padding: 96px 50px 0; --corpo: 15px; --titolo: 30px; font-size: 15px; }
+  .vista-telefono.modo-pagina .editor.pezzo { padding: 40px 20px 0; }
+}
+
+/* link nella composizione: le parole sottolineate come sul sito, parentesi e indirizzo in grigio */
+.specchio u { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: #FFE14A; text-underline-offset: 3px; }
+.specchio u.giallo { color: #FFE14A; text-decoration-color: rgba(255, 225, 74, 0.45); }
+
+/* legenda degli stili, nell'elenco */
+.legenda dl { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 22px; margin: 0; font-size: 13px; line-height: 1.5; }
+.legenda dt { color: var(--tenue); white-space: nowrap; }
+.legenda dd { margin: 0; color: var(--testo); white-space: nowrap; }
+.legenda dd.tasto { color: var(--tenue); font-size: 12px; opacity: 0.8; }
+.legenda a { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: #FFE14A; text-underline-offset: 3px; }
+/* la legenda si apre e si chiude; parte chiusa */
+.legenda summary { cursor: pointer; list-style: none; }
+.legenda summary::-webkit-details-marker { display: none; }
+.legenda summary .sez { margin: 0; }
+.legenda summary .segno { display: inline-block; width: 1em; color: var(--tenue); }
+.legenda details[open] summary { margin-bottom: 14px; }
+.legenda details[open] .segno { transform: rotate(90deg); }
+@media (max-width: 420px) { .legenda dl { grid-template-columns: auto 1fr; gap: 6px 14px; } .legenda dd.tasto, .legenda .sez .quanti { display: none; } }   /* sul telefono niente tasti */
