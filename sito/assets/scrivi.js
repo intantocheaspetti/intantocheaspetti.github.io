@@ -382,15 +382,9 @@
     var r = s.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n");
     return { titolo: (r[0] || "").trim(), alt: (r[1] || "").trim(), testo: r.slice(2).join("\n").replace(/^\n+|\n+$/g, "") };
   }
-  function misura(parole) {
-    var fasce = [[0, 40, "micro"], [41, 80, "brevissimo"], [150, 200, "breve"], [280, 350, "medio"], [420, 500, "lungo"]];
-    if (!parole) return "";
-    for (var i = 0; i < fasce.length; i++) {
-      if (parole >= fasce[i][0] && parole <= fasce[i][1]) return fasce[i][2];
-      if (fasce[i + 1] && parole > fasce[i][1] && parole < fasce[i + 1][0]) return "tra " + fasce[i][2] + " e " + fasce[i + 1][2];
-    }
-    return "oltre il lungo (massimo 500)";
-  }
+  // Le cinque misure si toccano (fino a 40, 80, 200, 350, 500): c'è sempre una barra accesa.
+  // Oltre 500 resta accesa "lungo" e accanto alle parole compare l'avviso.
+  var MASSIMO = 500;
 
   // ---------------------------------------------------------------- editor
 
@@ -501,14 +495,14 @@
     }).join("");
     cresci(area, function () { return Math.max(area.scrollHeight, specchio.scrollHeight); });
     altezzaAlt();
-    var parole = (area.value.match(/\S+/g) || []).length, dove = misura(parole), qui = false;
+    var parole = (area.value.match(/\S+/g) || []).length;
     testo($("#num-parole"), parole);
     document.querySelectorAll("#scala li").forEach(function (li) {
-      var dentro = parole >= +li.dataset.da && parole <= +li.dataset.a;
-      li.classList.toggle("qui", dentro);
-      qui = qui || dentro;
+      var ultima = !li.nextElementSibling;
+      li.classList.toggle("qui", parole >= +li.dataset.da && (parole <= +li.dataset.a || ultima));
+      li.classList.toggle("oltre", ultima && parole > MASSIMO);
     });
-    testo($("#un-parole"), (parole === 1 ? "parola" : "parole") + (parole && !qui ? " · " + dove : ""));
+    testo($("#un-parole"), (parole === 1 ? "parola" : "parole") + (parole > MASSIMO ? " · oltre il lungo (massimo " + MASSIMO + ")" : ""));
     statoPezzo();
   }
   // la riga in cima ai dettagli: che pezzo è e se ha modifiche non pubblicate
