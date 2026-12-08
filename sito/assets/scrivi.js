@@ -48,7 +48,7 @@
       var c = $("#conferma");
       testo($("#conferma-testo"), domanda);
       testo($("#conferma-si"), "[ " + si + " ]");
-      // evidenzia: true per pubblicare (evidenziatore), "pericolo" per eliminare o ritirare (rosso)
+      // evidenzia: true per pubblicare (evidenziatore), "pericolo" per eliminare o nascondere (rosso)
       $("#conferma-si").classList.toggle("primario", evidenzia === true);
       $("#conferma-si").classList.toggle("pericolo", evidenzia === "pericolo");
       c.hidden = false;
@@ -499,8 +499,7 @@
       var att = r.trim() && i > 0 && righe[i - 1].trim();
       return "<div" + (att ? ' class="attaccata"' : "") + ">" + (r ? rigaSpecchio(r) : "​") + "</div>";
     }).join("");
-    area.style.height = "auto";
-    area.style.height = Math.max(area.scrollHeight, specchio.scrollHeight) + "px";
+    cresci(area, function () { return Math.max(area.scrollHeight, specchio.scrollHeight); });
     altezzaAlt();
     var parole = (area.value.match(/\S+/g) || []).length, dove = misura(parole), qui = false;
     testo($("#num-parole"), parole);
@@ -586,7 +585,18 @@
   });
   area.addEventListener("input", function () { bozza.testo = area.value; bozza.modificata = true; disegnaSpecchio(); salvaBozza(); });
   // il campo del testo alternativo cresce con il testo, senza barra di scorrimento
-  function altezzaAlt() { var t = $("#alt"); t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }
+  function altezzaAlt() { var t = $("#alt"); cresci(t, function () { return t.scrollHeight + 2; }); }
+
+  // Adatta l'altezza di un campo al suo testo. Per misurarlo l'altezza torna un attimo "auto":
+  // il contenitore tiene ferma la sua, così la pagina non si accorcia e il browser non la fa
+  // saltare verso l'alto (Safari, che non ha lo scroll anchoring di Chrome).
+  function cresci(campo, altezza) {
+    var box = campo.parentNode;
+    box.style.minHeight = box.offsetHeight + "px";
+    campo.style.height = "auto";
+    campo.style.height = altezza() + "px";
+    box.style.minHeight = "";
+  }
   $("#alt").addEventListener("input", function () { bozza.alt = $("#alt").value; bozza.modificata = true; altezzaAlt(); statoPezzo(); salvaBozza(); });
   window.addEventListener("resize", function () { if (bozza) disegnaSpecchio(); });
 
@@ -657,6 +667,17 @@
   }, { passive: false });
 
   $("#torna-elenco").addEventListener("click", function () { salvaBozza(true); apriElenco(); });
+  // [ salva ]: mette da parte la bozza su questo dispositivo e torna all'elenco, dicendolo.
+  $("#salva").addEventListener("click", async function () {
+    var b = bozza, cosa = !b.modificata ? "" :
+      b.pagina ? "Modifiche alla pagina " + b.pagina + " salvate su questo dispositivo: non sono ancora online." :
+      b.n ? "Correzioni al pezzo #" + b.n + " salvate su questo dispositivo: non sono ancora online." :
+      "Bozza salvata su questo dispositivo.";
+    try { await salvaBozza(true); }
+    catch (e) { testo($("#stato"), "Non riesco a salvare la bozza su questo dispositivo."); return; }
+    testo($("#stato-elenco"), cosa);
+    apriElenco();
+  });
 
   // [ elimina ]: solo per un pezzo nuovo, mai pubblicato. Butta la bozza e torna all'elenco.
   $("#elimina-nuovo").addEventListener("click", async function () {
@@ -770,14 +791,14 @@
     a.addEventListener("click", function (e) { e.preventDefault(); apriPagina(a.dataset.pagina, bozzeElenco); });
   });
 
-  // ---------------------------------------------------------------- ritirare un pezzo
+  // ---------------------------------------------------------------- nascondere un pezzo
 
   $("#ritira").addEventListener("click", async function () {
     var b = bozza, n = b.n;
     var tit = ((pezziOnline.find(function (p) { return p.n === n; }) || {}).titolo || b.titolo || "").trim();
-    if (!(await chiedi("Ritiro il pezzo #" + n + ", \"" + tit + "\"? Sparisce da home, archivio e feed, e il numero " + n +
-        " non verrà più usato. Testo e foto restano nella storia dell'archivio su GitHub: dall'elenco puoi rimetterlo online.", "sì, ritira", "pericolo"))) return;
-    testo($("#stato"), "Ritiro il pezzo #" + n + "…");
+    if (!(await chiedi("Nascondo il pezzo #" + n + ", \"" + tit + "\"? Sparisce dal sito (home, archivio e feed) e il numero " + n +
+        " non verrà più usato. Testo e foto restano nella storia dell'archivio su GitHub: dall'elenco puoi rimetterlo online.", "sì, nascondi", "pericolo"))) return;
+    testo($("#stato"), "Nascondo il pezzo #" + n + "…");
     try {
       await pubblica(async function (treeSha) {
         var c = await cartellaPezzi(treeSha), file = [], conservati = {};
@@ -791,19 +812,19 @@
         lista.sort(function (a, b) { return a.n - b.n; });
         file.push({ percorso: "pezzi/ritirati.json", dati: utf8(JSON.stringify(lista, null, 1) + "\n") });
         return { n: n, file: file };
-      }, function () { return "Pezzo #" + n + " ritirato"; });
+      }, function () { return "Pezzo #" + n + " nascosto"; });
       await archivioBozze("readwrite", function (s) { return s.delete("online-" + n); });
       bozza.modificata = false;
       pezziOnline = pezziOnline.filter(function (p) { return p.n !== n; });
       await apriElenco();
-      testo($("#stato-elenco"), "Pezzo #" + n + " ritirato: tra un paio di minuti sparisce dal sito.");
+      testo($("#stato-elenco"), "Pezzo #" + n + " nascosto: tra un paio di minuti sparisce dal sito.");
     } catch (e) {
       testo($("#stato"), spiegaErrore(e));
     }
   });
 
   async function rimettiOnline(r) {
-    if (!(await chiedi("Rimetto online il pezzo #" + r.n + ", \"" + r.titolo + "\", com'era quando l'hai ritirato?", "sì, rimetti online"))) return;
+    if (!(await chiedi("Rimetto online il pezzo #" + r.n + ", \"" + r.titolo + "\", com'era quando l'hai nascosto?", "sì, rimetti online"))) return;
     testo($("#stato-elenco"), "Rimetto online il pezzo #" + r.n + "…");
     try {
       await pubblica(async function (treeSha) {
@@ -844,10 +865,10 @@
     if (!lista.length) { ul.innerHTML = '<li class="tenue">Nessuna versione trovata.</li>'; return; }
     lista.forEach(function (v, i) {
       var li = document.createElement("li");
-      var ritiro = /ritirato$/.test(v.messaggio.split("\n")[0]);
+      var ritiro = /(ritirato|archiviato|nascosto)$/.test(v.messaggio.split("\n")[0]);   // "ritirato", "archiviato": nomi di prima
       li.innerHTML = '<span class="quando"></span><span class="cosa"></span>';
       testo(li.children[0], oggi(v.data));
-      testo(li.children[1], ritiro ? "ritirato" : v.testo && v.foto ? "testo e foto" : v.testo ? "testo" : "foto");
+      testo(li.children[1], ritiro ? "nascosto" : v.testo && v.foto ? "testo e foto" : v.testo ? "testo" : "foto");
       if (i === 0) {
         li.insertAdjacentHTML("beforeend", '<span class="ora">online ora</span>');
       } else if (!ritiro) {
