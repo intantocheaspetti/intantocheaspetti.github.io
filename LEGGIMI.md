@@ -6,6 +6,7 @@ Il sito: una foto e un testo per pezzo. Questo archivio contiene i pezzi, il pro
 
 - `pezzi/` – i pezzi, due file ciascuno: `42.jpg` e `42.txt`.
 - `pagine/` – le pagine fisse modificabili da /scrivi. Per ora `privacy.txt`: riga 1 il titolo, riga 2 vuota, poi il testo, scritto come nei pezzi. La data "Aggiornata a…" la mette il programma da solo.
+- `files/` – file da scaricare (PDF e simili): vanno online così come sono, all'indirizzo del sito più `/files/nome.pdf`.
 - `sito/` – il sito finito, quello che va online. Lo scrive il programma: non si tocca a mano.
 - `strumenti/costruisci.py` – il programma.
 - `strumenti/base/` – stile, script, caratteri e grafiche, copiati nel sito così come sono.
@@ -35,13 +36,23 @@ Riga 1 il titolo, riga 2 il testo alternativo, riga 3 vuota, poi il testo. Una r
 
 Un link si scrive `[parole](https://indirizzo)`: sul sito si vedono le parole, sottolineate con una riga gialla. Per un indirizzo email: `[parole](mailto:nome@esempio.it)`, e sul sito le parole sono gialle.
 
+Un link a un file della cartella `files/` si scrive `[parole](files/nome.pdf)`: funziona sul dominio, su github.io e nelle copie.
+
 Gli stili: `*corsivo*`, `**grassetto**`, `~~barrato~~`, `==evidenziato==` (tratto giallo leggero), `__sottolineato__`. Nell'editor si vedono già come sul sito, con i segni in grigio, e ci sono i tasti rapidi (Ctrl sul PC, Cmd sul Mac): I corsivo, B grassetto, Shift+X barrato, E evidenziato, U sottolineato, K link (seleziona le parole, premi Ctrl+K e incolla l'indirizzo). La legenda è anche in fondo all'elenco di /scrivi: "come si scrive", si apre con un clic.
 
 Su GitHub il resto è automatico: in un paio di minuti il pezzo è online e diventa la home. Se qualcosa non va (manca il testo alternativo, la foto ha ancora dati personali, non è quadrata, non si chiama `42.jpg`) il programma lo scrive nel registro dell'azione, alla voce "Costruisci".
 
+## Un file da scaricare
+
+Per mettere online un PDF (o un altro file): su github.com apri la cartella `files/` e usa "Add file", "Upload files". La prima volta la cartella non c'è: dalla pagina principale dell'archivio fai "Add file", "Upload files" e trascina dentro una cartella `files` con il file. Dal browser GitHub accetta file fino a 25 MiB.
+
+Il nome: solo minuscole senza accenti, numeri, trattini e punti, senza spazi (es. `gioco-regole.pdf`). Prima di caricarlo, nelle proprietà del PDF (in Acrobat: File, Proprietà) svuota il campo "Autore": il file va online così com'è, e il programma avvisa nel registro se trova un autore.
+
+In un paio di minuti il file è online all'indirizzo del sito più `/files/gioco-regole.pdf`. Nel testo di un pezzo si collega con `[scarica il regolamento](files/gioco-regole.pdf)`. Per sostituirlo si carica un file con lo stesso nome; per toglierlo si cancella da `files/`, e il sito lo toglie da solo. Resta comunque nella storia dell'archivio, che è pubblico.
+
 ## Da /scrivi
 
-L'indirizzo del sito più /scrivi (oggi intantocheaspetti.github.io/scrivi) è l'editor: si scrive il pezzo dentro l'impaginazione vera e si pubblica da lì, dal telefono o dal PC. Sul telefono si può aggiungere alla schermata Home (Safari: Condividi, Aggiungi alla schermata Home).
+L'indirizzo del sito più /scrivi (intantocheaspetti.com/scrivi) è l'editor: si scrive il pezzo dentro l'impaginazione vera e si pubblica da lì, dal telefono o dal PC. Sul telefono si può aggiungere alla schermata Home (Safari: Condividi, Aggiungi alla schermata Home).
 
 - In cima a ogni pagina di /scrivi c'è il nome del sito, come sul sito: riporta al sito vero. Se lo tocchi mentre scrivi, prima salva la bozza.
 - Si entra con una password, quella che Bitwarden genera e compila. La password apre la chiave di GitHub salvata cifrata in `chiave.json`; senza la password il file non serve a niente.

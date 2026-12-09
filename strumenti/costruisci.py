@@ -8,8 +8,11 @@ Il file .txt:
     riga 2   testo alternativo della foto (descrive l'immagine, non racconta la storia)
     riga 3   vuota
     dopo     il testo: una riga vuota fa un paragrafo nuovo, un solo a capo resta nel paragrafo.
-             Un link si scrive [parole](https://indirizzo) o [parole](mailto:email). Stili: *corsivo*,
+             Un link si scrive [parole](https://indirizzo) o [parole](mailto:email); a un file della
+             cartella files/ si scrive [parole](files/nome.pdf). Stili: *corsivo*,
              **grassetto**, ~~barrato~~, ==evidenziato==, __sottolineato__.
+
+I file della cartella files/ (PDF e simili) vanno online così come sono, in sito/files/.
 
 Uso:
     python3 strumenti/costruisci.py              costruisce il sito nella cartella sito/
@@ -39,6 +42,7 @@ from email.utils import format_datetime
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PEZZI = os.path.join(RADICE, "pezzi")
 PAGINE = os.path.join(RADICE, "pagine")   # pagine fisse modificabili da /scrivi (per ora: privacy.txt)
+FILES = os.path.join(RADICE, "files")     # file da scaricare (PDF e simili), copiati in sito/files così come sono
 BASE = os.path.join(RADICE, "strumenti", "base")
 USCITA = os.path.join(RADICE, "sito")
 IMPRONTE = os.path.join(RADICE, "strumenti", "impronte-foto.json")
@@ -50,6 +54,7 @@ INCLINAZIONI = [-0.55, 0.7, -0.4, -0.65, 0.5, -0.75, 0.45]
 
 avvisi = []
 scritti = set()
+citati = set()    # file di files/ collegati nei testi, per avvisare se ne manca uno
 ESTENSIONE = ""   # con --file i link finiscono in .html, per aprire il sito senza server
 
 
@@ -273,7 +278,7 @@ def leggi_pezzo(n, percorso):
     return titolo, alt, paragrafi
 
 
-LINK = re.compile(r"\[([^\]\n]+)\]\(((?:https?://|mailto:)[^\s)]+)\)")
+LINK = re.compile(r"\[([^\]\n]+)\]\(((?:https?://|mailto:|files/)[^\s)]+)\)")
 CORSIVO = re.compile(r"(?<![\w*])\*(?=\S)([^*\n]*?\S)\*(?![\w*])")
 # Gli altri stili, nell'ordine in cui si applicano (il grassetto prima del corsivo: ** non è un corsivo vuoto)
 STILI = [
@@ -285,8 +290,8 @@ STILI = [
 
 
 def in_linea(p):
-    """Link [parole](https://…) o [parole](mailto:…) e stili: **grassetto**, ~~barrato~~, ==evidenziato==,
-    __sottolineato__, *corsivo*. Tutto il resto è testo. I link email sono gialli."""
+    """Link [parole](https://…), [parole](mailto:…) o [parole](files/…) e stili: **grassetto**, ~~barrato~~,
+    ==evidenziato==, __sottolineato__, *corsivo*. Tutto il resto è testo. I link email sono gialli."""
     def stili(t):
         for regola, tag in STILI:
             t = regola.sub(lambda m: f"<{tag}>{m.group(1)}</{tag}>", t)
@@ -295,6 +300,8 @@ def in_linea(p):
     for m in LINK.finditer(testo):
         fuori.append(stili(testo[ultimo:m.start()]))
         giallo = ' class="giallo"' if m.group(2).startswith("mailto:") else ""
+        if m.group(2).startswith("files/"):
+            citati.add(html.unescape(re.split(r"[?#]", m.group(2)[6:])[0]))
         fuori.append(f'<a href="{m.group(2)}"{giallo}>{stili(m.group(1))}</a>')
         ultimo = m.end()
     fuori.append(stili(testo[ultimo:]))
@@ -663,6 +670,7 @@ def pagina_scrivi(imp, risorse):
 <dt>__sottolineato__</dt><dd><u>sottolineato</u></dd><dd class="tasto">Ctrl+U</dd>
 <dt>[parole](https://…)</dt><dd><a>link</a></dd><dd class="tasto">Ctrl+K</dd>
 <dt>[parole](mailto:…)</dt><dd><a class="giallo">link email</a></dd><dd class="tasto"></dd>
+<dt>[parole](files/…)</dt><dd><a>link a un file</a></dd><dd class="tasto"></dd>
 <dt>riga vuota</dt><dd>paragrafo nuovo</dd><dd class="tasto"></dd>
 </dl></details></section>
 <nav class="piede-scrivi"><button id="cambia-chiave" class="pulsante" type="button">[ cambia password o chiave ]</button></nav>
@@ -769,6 +777,38 @@ def copia_base(numeri, foto=None):
     return risorse
 
 
+NOME_FILE = re.compile(r"[a-z0-9][a-z0-9._-]*")
+AUTORE_PDF = [
+    re.compile(rb"/Author\s*\((?!\s*\))"),                                  # /Author (testo)
+    re.compile(rb"/Author\s*<(?!\s*(?:FEFF|feff)?\s*>)[0-9A-Fa-f\s]+>"),    # /Author <esadecimale>
+    re.compile(rb"<dc:creator>\s*<rdf:Seq>\s*<rdf:li[^>]*>\s*[^<\s]"),      # metadati XMP
+]
+
+
+def copia_files():
+    """Copia i file di files/ in sito/files così come sono; restituisce i loro percorsi (es. "gioco.pdf")."""
+    nomi = set()
+    if not os.path.isdir(FILES):
+        return nomi
+    for cartella, sottocartelle, file in os.walk(FILES):
+        sottocartelle[:] = [d for d in sottocartelle if not d.startswith(".")]
+        for nome in sorted(file):
+            if nome.startswith("."):
+                continue
+            sorgente = os.path.join(cartella, nome)
+            rel = os.path.relpath(sorgente, FILES).replace(os.sep, "/")
+            if not all(NOME_FILE.fullmatch(parte) for parte in rel.split("/")):
+                avvisa(f"files/{rel}: nel nome usa solo minuscole senza accenti, numeri, trattini e punti, "
+                       f"senza spazi (es. gioco-regole.pdf), altrimenti il link non funziona o viene brutto.")
+            dati = open(sorgente, "rb").read()
+            if rel.lower().endswith(".pdf") and any(r.search(dati) for r in AUTORE_PDF):
+                avvisa(f"files/{rel}: il PDF ha un autore nelle proprietà. Controlla che non sia il tuo nome "
+                       f"(in Acrobat: File, Proprietà).")
+            scrivi(os.path.join("files", rel), dati)
+            nomi.add(rel)
+    return nomi
+
+
 def costruisci():
     if not os.path.exists(IMPOSTAZIONI):
         raise SystemExit("Manca impostazioni.json nella cartella principale dell'archivio.")
@@ -837,6 +877,9 @@ def costruisci():
     scrivi(".nojekyll", "")
     if imp.get("dominio"):
         scrivi("CNAME", imp["dominio"].strip() + "\n")
+    allegati = copia_files()
+    for rel in sorted(citati - allegati):
+        avvisa(f"Un testo collega files/{rel}, ma il file non c'è nella cartella files/.")
 
     # Tolgo da sito/ quello che non serve più (pezzi cancellati, foto sostituite).
     for cartella, _, nomi in os.walk(USCITA, topdown=False):
