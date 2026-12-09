@@ -394,7 +394,7 @@
 
   var CORSIVO = /(?<![\p{L}\p{N}_*])\*(?=\S)([^*\n]*?\S)\*(?![\p{L}\p{N}_*])/gu;
   function escSpecchio(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-  var LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g;
+  var LINK = /\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:|files\/)[^\s)]+)\)/g;
   // Gli stili come sul sito, con i segni in grigio. Il grassetto prima del corsivo (** non è un corsivo vuoto).
   var STILI = [
     [/(?<![\p{L}\p{N}_*])\*\*(?=\S)([^\n]*?\S)\*\*(?![\p{L}\p{N}_*])/gu, "**", "<strong>", "</strong>"],
