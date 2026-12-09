@@ -8,6 +8,7 @@ on:
     paths:
       - "pezzi/**"
       - "pagine/**"
+      - "files/**"
       - "strumenti/**"
       - "impostazioni.json"
       - "chiave.json"
