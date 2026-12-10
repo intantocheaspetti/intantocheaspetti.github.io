@@ -1,5 +1,5 @@
 /* JavaScript del sito: serve solo a "una a caso", alle frecce della tastiera, alla foto in grande,
-   a "mostra altri" nell'archivio e a preparare in anticipo i pezzi vicini.
+   a "mostra altri" nell'archivio, a preparare in anticipo i pezzi vicini e a [ COPIA ] in "segui".
    Senza JavaScript le pagine funzionano lo stesso.
    NUMERI e FOTO li scrive il programma che costruisce il sito. */
 (function () {
@@ -195,6 +195,26 @@
     if ("requestIdleCallback" in window) requestIdleCallback(prepara, { timeout: 2000 });
     else setTimeout(prepara, 600);
   }
+  // Pagina "segui": [ COPIA ] copia l'indirizzo del feed e per due secondi dice "copiato".
+  document.querySelectorAll("[data-copia]").forEach(function (b) {
+    var etichetta = b.innerHTML;
+    b.hidden = false;
+    b.addEventListener("click", function () {
+      var fatto = function () {
+        b.innerHTML = '<span aria-hidden="true">[ </span>copiato<span aria-hidden="true"> ]</span>';
+        setTimeout(function () { b.innerHTML = etichetta; }, 2000);
+      };
+      var aMano = function () {   // senza appunti: seleziono l'indirizzo, così basta "Copia"
+        var r = document.createRange();
+        r.selectNodeContents(b.previousElementSibling);
+        var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(b.getAttribute("data-copia")).then(fatto, aMano);
+      } else aMano();
+    });
+  });
+
   if (document.prerendering) document.addEventListener("prerenderingchange", quandoLibero, { once: true });
   else if (document.readyState === "complete") quandoLibero();
   else window.addEventListener("load", quandoLibero);

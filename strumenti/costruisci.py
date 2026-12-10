@@ -41,7 +41,7 @@ from email.utils import format_datetime
 
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PEZZI = os.path.join(RADICE, "pezzi")
-PAGINE = os.path.join(RADICE, "pagine")   # pagine fisse modificabili da /scrivi (per ora: privacy.txt)
+PAGINE = os.path.join(RADICE, "pagine")   # pagine fisse modificabili da /scrivi: privacy.txt e segui.txt
 FILES = os.path.join(RADICE, "files")     # file da scaricare (PDF e simili), copiati in sito/files così come sono
 BASE = os.path.join(RADICE, "strumenti", "base")
 USCITA = os.path.join(RADICE, "sito")
@@ -324,7 +324,7 @@ def data_pezzo(n, percorsi):
 
 # ---------------------------------------------------------------- pagine
 
-def testa(imp, titolo, risorse, caratteri, extra=""):
+def testa(imp, titolo, risorse, caratteri, extra="", app=True):
     precarica = "".join(
         f'<link rel="preload" href="assets/caratteri/{c}.woff2" as="font" type="font/woff2" crossorigin>\n'
         for c in caratteri) if not ESTENSIONE else ""   # senza server il precaricamento fallisce: lo salto
@@ -334,17 +334,26 @@ def testa(imp, titolo, risorse, caratteri, extra=""):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(titolo)}</title>
+<meta name="description" content="{esc(imp['descrizione'])}">
 <meta name="theme-color" content="#1F1914">
 <link rel="icon" href="assets/grafiche/icona.svg{ver(risorse['grafiche/icona.svg'])}" type="image/svg+xml">
 {precarica}<link rel="stylesheet" href="assets/stile.css{ver(risorse['stile.css'])}">
 <link rel="alternate" type="application/rss+xml" title="{esc(imp['nome'])}" href="feed.xml">
-{extra}</head>
+{app_home(imp, risorse) if app else ""}{extra}</head>
 """
+
+
+def app_home(imp, risorse):
+    """Chi aggiunge il sito alla schermata Home ha l'icona e il nome del sito, e l'icona apre sempre la home
+    (l'ultimo pezzo), anche se l'ha aggiunto mentre leggeva un altro pezzo: lo dice sito.webmanifest."""
+    return (f'<link rel="manifest" href="sito.webmanifest">\n'
+            f'<link rel="apple-touch-icon" href="assets/grafiche/icona-180.png{ver(risorse["grafiche/icona-180.png"])}">\n'
+            f'<meta name="apple-mobile-web-app-title" content="{esc(imp["nome"])}">\n')
 
 
 def piede(imp):
     return f"""<footer class="piede">
-<p>{esc(imp['copyright'])} · <a href="feed.xml">rss</a> · <a href="{link('privacy')}">privacy</a> · human made</p>
+<p>{esc(imp['copyright'])} · <a href="{link('segui')}">segui</a> · <a href="{link('privacy')}">privacy</a> · human made</p>
 </footer>"""
 
 
@@ -520,6 +529,24 @@ Se mi [scrivi](mailto:{imp['email']}), uso il tuo indirizzo solo per risponderti
 """
 
 
+def testo_segui_iniziale(imp):
+    """Il testo di "segui" se pagine/segui.txt non c'è ancora."""
+    return f"""Segui
+
+Ci sono due modi per non perdere le storie nuove.
+
+Il più semplice: metti il sito sulla schermata Home del telefono, come un'app.
+Su iPhone: Condividi › Aggiungi alla schermata Home.
+Su Android: menu ⋮ › Aggiungi a schermata Home.
+
+Se vuoi un avviso: usa un lettore RSS e incolla questo indirizzo:
+{imp['indirizzo'].rstrip('/')}/feed.xml
+"""
+
+
+TESTI_INIZIALI = {"privacy": testo_privacy_iniziale, "segui": testo_segui_iniziale}
+
+
 def leggi_pagina(nome, imp):
     """Una pagina fissa: riga 1 titolo, riga 2 vuota, poi il testo come nei pezzi.
     La data di aggiornamento è quella dell'ultima modifica del file nell'archivio git."""
@@ -527,7 +554,7 @@ def leggi_pagina(nome, imp):
     if os.path.exists(percorso):
         testo = open(percorso, encoding="utf-8-sig").read()
     else:
-        testo = testo_privacy_iniziale(imp)
+        testo = TESTI_INIZIALI[nome](imp)
     righe = testo.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     titolo = righe[0].strip() or nome.capitalize()
     corpo = "\n".join(righe[1:]).strip("\n")
@@ -544,10 +571,24 @@ def leggi_pagina(nome, imp):
     return {"titolo": titolo, "paragrafi": dividi_paragrafi(corpo), "data": data}
 
 
-def pagina_privacy(imp, risorse, pagina):
-    corpo = "\n".join(f"<p>{in_linea(x)}</p>" for x in pagina["paragrafi"])
+def con_copia(html_par, indirizzo):
+    """Una riga che contiene solo l'indirizzo del feed riceve accanto [ COPIA ]. Il pulsante compare solo con
+    JavaScript (sito.js): senza, resta l'indirizzo, che si può selezionare a mano."""
+    i = esc(indirizzo)
+    # Sul telefono l'indirizzo va a capo dopo "https://" o prima di "feed.xml", non a metà parola.
+    a_capo = i.replace("://", "://<wbr>", 1)
+    a_capo = a_capo[:a_capo.rfind("/") + 1] + "<wbr>" + a_capo[a_capo.rfind("/") + 1:]
+    return re.sub(rf"(^|\n){re.escape(i)}(?=\n|$)",
+                  lambda m: (f'{m.group(1)}<span class="da-copiare">{a_capo}</span> <button class="copia" type="button" '
+                             f'data-copia="{i}" hidden><span aria-hidden="true">[ </span>copia'
+                             f'<span aria-hidden="true"> ]</span></button>'), html_par)
+
+
+def pagina_fissa(imp, risorse, pagina, nome):
+    feed_url = imp["indirizzo"].rstrip("/") + "/feed.xml"
+    corpo = "\n".join(f"<p>{con_copia(in_linea(x), feed_url)}</p>" for x in pagina["paragrafi"])
     d = pagina["data"]
-    nota = f'<p class="nota">Aggiornata a {MESI[d.month - 1]} {d.year}.</p>\n' if d else ""
+    nota = f'<p class="nota">Aggiornata a {MESI[d.month - 1]} {d.year}.</p>\n' if d and nome == "privacy" else ""
     return testa(imp, f"{pagina['titolo']} – {imp['nome']}", risorse, ["CourierPrime-Regular", "LibreCaslonText-Bold"]) + f"""<body>
 <main class="semplice">
 <p class="testa-sito">{nome_sito(imp)}</p>
@@ -569,7 +610,7 @@ def pagina_privacy(imp, risorse, pagina):
 def pagina_404(imp, risorse):
     """GitHub mostra questa pagina a qualunque profondità: per questo usa indirizzi che partono dalla radice."""
     b = imp["percorso"].rstrip("/") + "/"
-    return testa(imp, f"Pagina non trovata – {imp['nome']}", risorse, []).replace(
+    return testa(imp, f"Pagina non trovata – {imp['nome']}", risorse, [], app=False).replace(
         'href="assets/', f'href="{b}assets/').replace('href="feed.xml"', f'href="{b}feed.xml"') + f"""<body>
 <main class="semplice">
 <article class="testo">
@@ -590,7 +631,7 @@ def pagina_scrivi(imp, risorse):
     """L'editor: una pagina sola, non collegata da nessuna parte, che non va nei motori di ricerca."""
     extra = (f'<meta name="robots" content="noindex, nofollow">\n'
              f'<link rel="manifest" href="scrivi.webmanifest">\n'
-             f'<link rel="apple-touch-icon" href="assets/grafiche/icona-180.png">\n'
+             f'<link rel="apple-touch-icon" href="assets/grafiche/icona-scrivi-180.png">\n'
              f'<meta name="apple-mobile-web-app-capable" content="yes">\n'
              f'<meta name="mobile-web-app-capable" content="yes">\n'
              f'<meta name="apple-mobile-web-app-title" content="Scrivi">\n'
@@ -606,7 +647,7 @@ def pagina_scrivi(imp, risorse):
     # maximum-scale=1: l'iPhone non ingrandisce la pagina quando si tocca un campo con il testo
     # piccolo (testo alternativo); lo zoom con due dita resta possibile.
     return testa(imp, f"Scrivi – {imp['nome']}", risorse,
-                 ["CourierPrime-Regular", "LibreCaslonText-Bold", "NothingYouCouldDo"], extra).replace(
+                 ["CourierPrime-Regular", "LibreCaslonText-Bold", "NothingYouCouldDo"], extra, app=False).replace(
         'content="width=device-width, initial-scale=1"',
         'content="width=device-width, initial-scale=1, maximum-scale=1"') + f"""<body {dati}>
 
@@ -657,7 +698,7 @@ def pagina_scrivi(imp, risorse):
 <div id="griglia-online" class="griglia griglia-scrivi"></div>
 <p class="altri" id="altri-online" hidden><button class="pulsante evidenziato" type="button">[ mostra altri ]</button><span class="quanti"></span></p></section>
 <section id="box-pagine"><h2 class="sez">pagine</h2>
-<ul id="lista-pagine" class="righe"><li><span class="n">pagina</span><a href="#" data-pagina="privacy">Privacy</a></li></ul></section>
+<ul id="lista-pagine" class="righe"><li><span class="n">pagina</span><a href="#" data-pagina="privacy">Privacy</a></li><li><span class="n">pagina</span><a href="#" data-pagina="segui">Segui</a></li></ul></section>
 <section id="box-ritirati" hidden><h2 class="sez">nascosti</h2>
 <ul id="lista-ritirati" class="righe"></ul></section>
 <section class="legenda"><details>
@@ -750,11 +791,27 @@ def feed(imp, pezzi):
 <title>{esc(imp['nome'])}</title>
 <link>{assoluto}/</link>
 <atom:link href="{assoluto}/feed.xml" rel="self" type="application/rss+xml"/>
-<description>{esc(imp['nome'])}</description>
+<description>{esc(imp['descrizione'])}</description>
 <language>it</language>
 {chr(10).join(voci)}
 </channel>
 </rss>
+"""
+
+
+def sitemap(imp, pezzi, pagine):
+    """Le pagine da far conoscere ai motori di ricerca. /scrivi no: chiede già di non essere indicizzata."""
+    a = imp["indirizzo"].rstrip("/")
+    righe = [(f"{a}/", pezzi[-1]["data"] if pezzi else None)]
+    righe += [(f"{a}/{p['n']}", p["data"]) for p in pezzi]
+    righe += [(f"{a}/{nome_archivio(k)}", None) for k in range(1, pagine + 1)]
+    righe += [(f"{a}/{nome}", None) for nome in TESTI_INIZIALI]
+    voci = "\n".join(f"<url><loc>{esc(u)}</loc>" + (f"<lastmod>{d.date().isoformat()}</lastmod>" if d else "") + "</url>"
+                     for u, d in righe)
+    return f"""<?xml version="1.0" encoding="utf-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{voci}
+</urlset>
 """
 
 
@@ -812,7 +869,8 @@ def copia_files():
 def costruisci():
     if not os.path.exists(IMPOSTAZIONI):
         raise SystemExit("Manca impostazioni.json nella cartella principale dell'archivio.")
-    imp = {"percorso": "/", "dominio": "", "ramo": "main", "api": "https://api.github.com"}
+    imp = {"percorso": "/", "dominio": "", "ramo": "main", "api": "https://api.github.com",
+           "descrizione": "Storie brevi, da leggere mentre aspetti."}
     imp.update(json.load(open(IMPOSTAZIONI, encoding="utf-8")))
     impronte = json.load(open(IMPRONTE, encoding="utf-8")) if os.path.exists(IMPRONTE) else {}
 
@@ -851,18 +909,29 @@ def costruisci():
         pagina = pagina_pezzo(imp, risorse, p, prec, succ, a_caso)
         scrivi(f"{p['n']}.html", pagina)
         if i == len(pezzi) - 1:
-            scrivi("index.html", pagina)
+            scrivi("index.html", re.sub(r"<title>[^<]*</title>", f"<title>{esc(imp['nome'])}</title>", pagina, count=1))
     if not pezzi:
         scrivi("index.html", pagina_vuota(imp, risorse))
     pagine = max(1, math.ceil(len(pezzi) / PER_PAGINA))
     for k in range(1, pagine + 1):
         scrivi(f"{nome_archivio(k)}.html", pagina_archivio(imp, risorse, pezzi, k, pagine))
-    scrivi("privacy.html", pagina_privacy(imp, risorse, leggi_pagina("privacy", imp)))
+    for nome in TESTI_INIZIALI:
+        scrivi(f"{nome}.html", pagina_fissa(imp, risorse, leggi_pagina(nome, imp), nome))
     scrivi("404.html", pagina_404(imp, risorse))
     scrivi("feed.xml", feed(imp, pezzi))
+    scrivi("sitemap.xml", sitemap(imp, pezzi, pagine))
+    scrivi("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {imp['indirizzo'].rstrip('/')}/sitemap.xml\n")
     scrivi("scrivi.html", pagina_scrivi(imp, risorse))
     scrivi("scrivi.webmanifest", json.dumps({
         "name": "Scrivi", "short_name": "Scrivi", "start_url": link("scrivi"), "scope": "./",
+        "display": "standalone", "background_color": "#1F1914", "theme_color": "#1F1914",
+        "icons": [{"src": "assets/grafiche/icona-scrivi-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "assets/grafiche/icona-scrivi-512.png", "sizes": "512x512", "type": "image/png"}]},
+        ensure_ascii=False, indent=1) + "\n")
+    # L'app del sito per la schermata Home: si apre sempre sulla home, cioè sull'ultimo pezzo.
+    scrivi("sito.webmanifest", json.dumps({
+        "id": link("./"), "name": imp["nome"], "short_name": imp["nome"], "description": imp["descrizione"],
+        "lang": "it", "start_url": link("./"), "scope": "./",
         "display": "standalone", "background_color": "#1F1914", "theme_color": "#1F1914",
         "icons": [{"src": "assets/grafiche/icona-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "assets/grafiche/icona-512.png", "sizes": "512x512", "type": "image/png"}]},

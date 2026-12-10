@@ -5,7 +5,7 @@ Il sito: una foto e un testo per pezzo. Questo archivio contiene i pezzi, il pro
 ## Le cartelle
 
 - `pezzi/` – i pezzi, due file ciascuno: `42.jpg` e `42.txt`.
-- `pagine/` – le pagine fisse modificabili da /scrivi. Per ora `privacy.txt`: riga 1 il titolo, riga 2 vuota, poi il testo, scritto come nei pezzi. La data "Aggiornata a…" la mette il programma da solo.
+- `pagine/` – le pagine fisse modificabili da /scrivi: `privacy.txt` e `segui.txt`. Riga 1 il titolo, riga 2 vuota, poi il testo, scritto come nei pezzi. La data "Aggiornata a…" della privacy la mette il programma da solo; in "segui" una riga con il solo indirizzo del feed riceve accanto [ COPIA ].
 - `files/` – file da scaricare (PDF e simili): vanno online così come sono, all'indirizzo del sito più `/files/nome.pdf`.
 - `sito/` – il sito finito, quello che va online. Lo scrive il programma: non si tocca a mano.
 - `strumenti/costruisci.py` – il programma.
@@ -62,7 +62,7 @@ L'indirizzo del sito più /scrivi (intantocheaspetti.com/scrivi) è l'editor: si
 - Sotto il testo, i dettagli: la riga di stato (numero del pezzo, "modifiche non pubblicate"), le parole contate con la misura in cui cade il testo (micro fino a 40, brevissimo fino a 80, breve fino a 200, medio fino a 350, lungo fino a 500; oltre 500 la barra diventa rossa), le azioni e, per ultimo, l'alt text della foto (il testo alternativo, per chi non vede l'immagine).
 - Le bozze restano nel browser dove le scrivi: non passano dal telefono al PC e non finiscono nell'archivio pubblico. Si salvano da sole mentre scrivi; [ salva ], prima di [ pubblica ], mette da parte la bozza e torna all'elenco.
 - La home dell'editor mostra le bozze di questo dispositivo e i pezzi online come Polaroid, 20 alla volta con [ mostra altri ]; oltre i 20 pezzi c'è il campo per cercare un titolo o un numero. Da lì si riapre qualunque pezzo online per correggere titolo, testo, testo alternativo o sostituire la foto.
-- Nell'elenco, sotto i pezzi online, la sezione "pagine": da lì si modifica la privacy, impaginata come sul sito. [ pubblica ] la carica su GitHub come un pezzo.
+- Nell'elenco, sotto i pezzi online, la sezione "pagine": da lì si modificano la privacy e "segui", impaginate come sul sito. [ pubblica ] la carica su GitHub come un pezzo.
 - [ annulla modifiche ] butta le correzioni non ancora pubblicate e riporta il pezzo com'è online. [ online ], nella barra, apre la pagina vera del pezzo. Per un pezzo nuovo, [ elimina ] accanto a [ pubblica ] butta la bozza (chiede conferma).
 - Dopo una pubblicazione, una pagina che il browser aveva già visto può restare com'era fino a 10 minuti: GitHub Pages la fa tenere in cache così, e non si cambia. Basta aspettare, oppure ricaricare con Ctrl+F5.
 - [ versioni ] mostra le versioni pubblicate di un pezzo; [ apri ] riporta una versione vecchia nell'editor, e se la pubblichi torna online al posto di quella attuale.
@@ -71,7 +71,7 @@ L'indirizzo del sito più /scrivi (intantocheaspetti.com/scrivi) è l'editor: si
 
 Prima configurazione, una volta sola: su GitHub crea una chiave (fine-grained token) limitata all'archivio del sito, con Contents in lettura e scrittura e Actions in lettura, poi apri /scrivi, incollala e scegli la password (almeno 16 caratteri, generata da Bitwarden). Per cambiare password o chiave c'è il pulsante in fondo all'elenco.
 
-Se un giorno /scrivi non funziona, il sito resta online: si pubblica caricando i due file in `pezzi/` su github.com (e la privacy modificando `pagine/privacy.txt`).
+Se un giorno /scrivi non funziona, il sito resta online: si pubblica caricando i due file in `pezzi/` su github.com (e la privacy o "segui" modificando i file in `pagine/`).
 
 ## Sul PC
 
