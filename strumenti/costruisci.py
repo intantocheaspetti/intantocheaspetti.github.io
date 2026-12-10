@@ -928,6 +928,9 @@ def costruisci():
         "icons": [{"src": "assets/grafiche/icona-scrivi-192.png", "sizes": "192x192", "type": "image/png"},
                   {"src": "assets/grafiche/icona-scrivi-512.png", "sizes": "512x512", "type": "image/png"}]},
         ensure_ascii=False, indent=1) + "\n")
+    # Dove l'iPhone cerca l'icona da solo quando il browser non legge quella indicata nella pagina
+    # (succede aggiungendo il sito alla schermata Home da Firefox).
+    scrivi("apple-touch-icon.png", open(os.path.join(BASE, "grafiche", "icona-180.png"), "rb").read())
     # L'app del sito per la schermata Home: si apre sempre sulla home, cioè sull'ultimo pezzo.
     scrivi("sito.webmanifest", json.dumps({
         "id": link("./"), "name": imp["nome"], "short_name": imp["nome"], "description": imp["descrizione"],
