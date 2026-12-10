@@ -2,7 +2,7 @@ Segui
 
 Se vuoi sapere quando escono nuove storie, ci sono due modi.
 
-- **UNO**.
+**==UNO==**.
 
 Il più semplice: metti il sito sulla schermata Home del telefono, come fosse un'app.
 
@@ -14,7 +14,7 @@ Se hai aperto il link da un'altra app, aprilo prima nel browser.
 
 Ogni tanto, mentre aspetti qualcosa o qualcuno, aprila e controlla se c'è qualcosa di nuovo.
 
-- **DUE**.
+**==DUE==**.
 
 Se vuoi un avviso vero e proprio: usa un lettore RSS, un'app gratuita che controlla i siti al posto tuo.
 
@@ -23,6 +23,6 @@ Se vuoi un avviso vero e proprio: usa un lettore RSS, un'app gratuita che contro
 2) Tocca + e incolla questo indirizzo:
 https://intantocheaspetti.com/feed.xml
 
-3) Attiva le notifiche per Intanto che aspetti.
+3) Attiva le notifiche per *Intanto che aspetti*.
 
 Non c'è nessuna iscrizione ed è il modo più veloce per sapere quando viene pubblicata una nuova storia, rispettando la tua privacy (non c'è traccia della tua iscrizione).
