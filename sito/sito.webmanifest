@@ -1,0 +1,24 @@
+{
+ "id": "./",
+ "name": "Intanto che aspetti",
+ "short_name": "Intanto che aspetti",
+ "description": "Storie brevi, da leggere mentre aspetti.",
+ "lang": "it",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#1F1914",
+ "theme_color": "#1F1914",
+ "icons": [
+  {
+   "src": "assets/grafiche/icona-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "assets/grafiche/icona-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
