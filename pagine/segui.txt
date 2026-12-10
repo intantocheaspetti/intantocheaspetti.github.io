@@ -6,7 +6,7 @@ Se vuoi sapere quando escono nuove storie, ci sono due modi.
 
 Il più semplice: metti il sito sulla schermata Home del telefono, come fosse un'app.
 
-- Su iPhone: Condividi › Aggiungi alla schermata Home.
+- Su iPhone, da Chrome o Safari: Condividi › Aggiungi alla schermata Home.
 - Su Android: menu ⋮ › Aggiungi a schermata Home.
 
 Se hai aperto il link da un'altra app, aprilo prima nel browser.
