@@ -874,10 +874,12 @@
   function scegliFoto() { $("#file-foto").click(); }
   $("#foto-vuota").addEventListener("click", scegliFoto);
   $("#cambia-foto").addEventListener("click", scegliFoto);
-  $("#file-foto").addEventListener("change", async function () {
+  $("#file-foto").addEventListener("change", function () {
     var f = this.files[0];
     this.value = "";
-    if (!f) return;
+    if (f) usaFoto(f);
+  });
+  async function usaFoto(f) {
     testo($("#stato"), "Preparo la foto…");
     var prima = { originale: bozza.originale, taglio: bozza.taglio, fotoNuova: bozza.fotoNuova, fotoDaInviare: bozza.fotoDaInviare };
     try {
@@ -892,7 +894,7 @@
       await mostraFoto().catch(function () {});
       testo($("#stato"), "Non riesco a leggere questa foto: usa un JPG.");
     }
-  });
+  }
 
   // regolare la foto: trascinare per spostarla, pizzicare o usare la rotella (o [ − ] [ + ]) per la misura
   var regolando = false, tocchi = {};
@@ -936,6 +938,36 @@
     e.preventDefault();
     cambiaTaglio(function (t) { t.z *= Math.exp(-e.deltaY * 0.0015); });
   }, { passive: false });
+
+  // Foto trascinata dal computer: si lascia ovunque nell'editor, e la finestra della Polaroid lo mostra.
+  // Fuori dall'editor (o su una pagina senza foto) la si ignora: il browser non deve aprirla al posto di /scrivi.
+  function conFile(e) { return !!e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; }
+  function puoFoto() { return !$("#editor").hidden && !!bozza && !bozza.pagina && !regolando; }
+  var trascina = 0;
+  document.addEventListener("dragenter", function (e) {
+    if (!conFile(e)) return;
+    e.preventDefault();
+    trascina++;
+    fin.classList.toggle("arriva", puoFoto());
+  });
+  document.addEventListener("dragover", function (e) {
+    if (!conFile(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = puoFoto() ? "copy" : "none";
+  });
+  document.addEventListener("dragleave", function (e) {
+    if (!conFile(e)) return;
+    if (--trascina <= 0) { trascina = 0; fin.classList.remove("arriva"); }
+  });
+  document.addEventListener("drop", function (e) {
+    if (!conFile(e)) return;
+    e.preventDefault();
+    trascina = 0;
+    fin.classList.remove("arriva");
+    if (!puoFoto()) return;
+    var f = Array.prototype.find.call(e.dataTransfer.files, function (x) { return /^image\//.test(x.type) || /\.jpe?g$/i.test(x.name); });
+    if (f) usaFoto(f); else testo($("#stato"), "Qui si lascia solo una foto (JPG).");
+  });
 
   // [ salva ]: mette da parte la bozza (qui e, se c'è, su GitHub) e torna all'elenco, dicendolo.
   $("#salva").addEventListener("click", async function () {
@@ -1354,6 +1386,8 @@
     mostra("accesso");
   });
   function apriPrima(dimenticata) {
+    testo($("#titolo-prima"), "Cambia password o chiave");
+    $("#spiega-prima").hidden = true;
     $("#nota-dimenticata").hidden = !dimenticata;
     $("#prima-indietro").hidden = false;
     testo($("#msg-prima"), "");

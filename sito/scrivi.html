@@ -19,7 +19,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Scrivi">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="assets/scrivi.css?v=985aa8c4">
+<link rel="stylesheet" href="assets/scrivi.css?v=d45825fd">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'self'">
 </head>
 <body data-archivio="intantocheaspetti/intantocheaspetti.github.io" data-ramo="main" data-api="https://api.github.com" data-sito="https://intantocheaspetti.com" data-bozze="intantocheaspetti/bozze">
@@ -44,9 +44,9 @@
 
 <main id="prima" class="scrivi-vista servizio" hidden>
 <p class="testa-sito"><a class="nome-sito" href="./">intanto che aspetti</a></p>
-<h1 class="titolo"><span class="ev t0">Prima configurazione</span></h1>
+<h1 class="titolo"><span class="ev t0" id="titolo-prima">Prima configurazione</span></h1>
 <p id="nota-dimenticata" class="avviso" hidden>La password non si recupera: senza, la chiave salvata non si apre più. Ne serve una nuova: creala su GitHub come qui sotto e scegli una password nuova. Le bozze non si perdono. Dopo, su GitHub, elimina la chiave vecchia.</p>
-<p>Serve una volta sola. /scrivi pubblica parlando direttamente con GitHub, e per farlo usa una chiave che dai tu. La chiave viene salvata nell'archivio cifrata con la password che scegli qui: da quel momento, su qualunque telefono o computer, basta la password.</p>
+<p id="spiega-prima">Serve una volta sola. /scrivi pubblica parlando direttamente con GitHub, e per farlo usa una chiave che dai tu. La chiave viene salvata nell'archivio cifrata con la password che scegli qui: da quel momento, su qualunque telefono o computer, basta la password.</p>
 <div class="riquadro-nota"><ol>
 <li>Su GitHub, dall'account del sito: Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.</li>
 <li>Repository access: Only select repositories, e scegli l'archivio del sito e, se l'hai creato, l'archivio privato delle bozze.</li>
@@ -141,6 +141,6 @@
 <nav class="pulsanti"><button id="conferma-si" class="pulsante" type="button"></button><button id="conferma-no" class="pulsante" type="button">[ annulla ]</button></nav></div>
 </div>
 <input type="file" id="file-foto" accept="image/jpeg,image/*" hidden>
-<script src="assets/scrivi.js?v=451a8611" defer></script>
+<script src="assets/scrivi.js?v=823094ae" defer></script>
 </body>
 </html>
