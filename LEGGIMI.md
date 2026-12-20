@@ -10,7 +10,7 @@ Il sito: una foto e un testo per pezzo. Questo archivio contiene i pezzi, il pro
 - `sito/` – il sito finito, quello che va online. Lo scrive il programma: non si tocca a mano.
 - `strumenti/costruisci.py` – il programma.
 - `strumenti/base/` – stile, script, caratteri e grafiche, copiati nel sito così come sono.
-- `impostazioni.json` – nome del sito, email, indirizzo, dominio, nome dell'archivio su GitHub (per /scrivi).
+- `impostazioni.json` – nome del sito, email, indirizzo, dominio, nome dell'archivio su GitHub (per /scrivi). Facoltativa la voce "bozze", il nome dell'archivio privato delle bozze: se manca è `account/bozze`.
 - `chiave.json` – la chiave di GitHub per /scrivi, cifrata con la password. La crea /scrivi alla prima configurazione.
 - `.github/workflows/costruisci.yml` – le istruzioni per GitHub: a ogni caricamento costruisce e pubblica.
 
@@ -60,18 +60,32 @@ L'indirizzo del sito più /scrivi (intantocheaspetti.com/scrivi) è l'editor: si
 - Prima di pubblicare chiede foto, titolo, alt text e testo.
 - La foto può essere di qualunque forma: entra centrata nel quadrato e con [ regola ] (nella fascia della Polaroid) la sposti, la ingrandisci o la rimpicciolisci. Accanto c'è [ cambia foto ]. Il quadrato si prepara quando pubblichi, al massimo 2048 px; i dati EXIF, posizione compresa, si tolgono sempre.
 - Sotto il testo, i dettagli: la riga di stato (numero del pezzo, "modifiche non pubblicate"), le parole contate con la misura in cui cade il testo (micro fino a 40, brevissimo fino a 80, breve fino a 200, medio fino a 350, lungo fino a 500; oltre 500 la barra diventa rossa), le azioni e, per ultimo, l'alt text della foto (il testo alternativo, per chi non vede l'immagine).
-- Le bozze restano nel browser dove le scrivi: non passano dal telefono al PC e non finiscono nell'archivio pubblico. Si salvano da sole mentre scrivi; [ salva ], prima di [ pubblica ], mette da parte la bozza e torna all'elenco.
-- La home dell'editor mostra le bozze di questo dispositivo e i pezzi online come Polaroid, 20 alla volta con [ mostra altri ]; oltre i 20 pezzi c'è il campo per cercare un titolo o un numero. Da lì si riapre qualunque pezzo online per correggere titolo, testo, testo alternativo o sostituire la foto.
+- Le bozze si salvano da sole mentre scrivi, prima nel browser e, se c'è l'archivio privato delle bozze, qualche secondo dopo anche lì: così una bozza cominciata sul telefono si finisce sul PC, e non si perde se il browser cancella i suoi dati. Senza rete restano nel browser e partono appena la rete torna. Senza l'archivio delle bozze restano solo nel browser dove le scrivi. Non finiscono mai nell'archivio pubblico. [ salva ], prima di [ pubblica ], mette da parte la bozza e torna all'elenco, e dice dove è salvata.
+- Se la stessa bozza cambia su due dispositivi prima che si parlino, l'editor non sceglie: tiene tutte e due le versioni, e lo dice.
+- La home dell'editor mostra le bozze e i pezzi online come Polaroid, 20 alla volta con [ mostra altri ]; oltre i 20 pezzi c'è il campo per cercare un titolo o un numero. Da lì si riapre qualunque pezzo online per correggere titolo, testo, testo alternativo o sostituire la foto.
 - Nell'elenco, sotto i pezzi online, la sezione "pagine": da lì si modificano la privacy e "segui", impaginate come sul sito. [ pubblica ] la carica su GitHub come un pezzo.
 - [ annulla modifiche ] butta le correzioni non ancora pubblicate e riporta il pezzo com'è online. [ online ], nella barra, apre la pagina vera del pezzo. Per un pezzo nuovo, [ elimina ] accanto a [ pubblica ] butta la bozza (chiede conferma).
 - Dopo una pubblicazione, una pagina che il browser aveva già visto può restare com'era fino a 10 minuti: GitHub Pages la fa tenere in cache così, e non si cambia. Basta aspettare, oppure ricaricare con Ctrl+F5.
 - [ versioni ] mostra le versioni pubblicate di un pezzo; [ apri ] riporta una versione vecchia nell'editor, e se la pubblichi torna online al posto di quella attuale.
 - [ nascondi ] toglie un pezzo da home, archivio e feed. Il suo numero non si riusa: l'elenco dei nascosti sta in `pezzi/ritirati.json`, e dall'elenco dell'editor si rimette online com'era. Testo e foto restano comunque nella storia dell'archivio, che è pubblico.
 - Ogni pubblicazione è un solo caricamento su GitHub; in un paio di minuti il pezzo è online e l'editor lo dice.
+- Ctrl+Z annulla anche gli stili e i link messi con i tasti rapidi.
 
-Prima configurazione, una volta sola: su GitHub crea una chiave (fine-grained token) limitata all'archivio del sito, con Contents in lettura e scrittura e Actions in lettura, poi apri /scrivi, incollala e scegli la password (almeno 16 caratteri, generata da Bitwarden). Per cambiare password o chiave c'è il pulsante in fondo all'elenco.
+Prima configurazione, una volta sola: su GitHub crea una chiave (fine-grained token) limitata all'archivio del sito e all'archivio privato delle bozze, con Contents in lettura e scrittura e Actions in lettura, poi apri /scrivi, incollala e scegli la password (almeno 16 caratteri, generata da Bitwarden). Per cambiare password o chiave c'è il pulsante in fondo all'elenco.
 
-Se un giorno /scrivi non funziona, il sito resta online: si pubblica caricando i due file in `pezzi/` su github.com (e la privacy o "segui" modificando i file in `pagine/`).
+Password persa: non si recupera, perché non è salvata da nessuna parte (serve solo ad aprire `chiave.json`). Nella pagina d'accesso, [ password dimenticata ] apre la prima configurazione: crei su GitHub una chiave nuova, la incolli e scegli una password nuova. Poi, su GitHub, elimini la chiave vecchia. Le bozze non si perdono.
+
+## Bozze su GitHub
+
+L'archivio privato delle bozze, una volta sola:
+
+1. Su GitHub, dall'account del sito: New repository, nome `bozze`, Private, con "Add a README file". Deve restare privato: le bozze sono lì in chiaro.
+2. Una chiave nuova per /scrivi (Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token): Only select repositories con l'archivio del sito e `bozze`; Contents in lettura e scrittura, Actions in sola lettura; nessuna scadenza.
+3. In /scrivi, in fondo all'elenco, [ cambia password o chiave ]: incolli la chiave nuova e scegli la password (anche quella di prima). Poi, su GitHub, elimini la chiave vecchia.
+
+Da quel momento, nell'elenco di /scrivi, accanto a "bozze" c'è scritto "anche su GitHub".
+
+L'archivio delle bozze cresce di circa una foto per pezzo (le foto restano nella sua storia anche dopo la pubblicazione): niente di cui preoccuparsi per centinaia di pezzi.
 
 ## Sul PC
 
