@@ -65,6 +65,9 @@ button.pulsante { border: 0; background: none; font-family: var(--courier); }
 .righe a { flex: 1 1 12em; min-width: 0; color: var(--testo); text-decoration: none; cursor: pointer; overflow-wrap: anywhere; }
 .righe .quando { color: var(--tenue); font-size: 12px; white-space: nowrap; }
 .righe .pulsante { padding: 0; font-size: 12px; color: var(--tenue); }
+.righe .una-riga { gap: 2px 12px; }   /* pagine fisse: tutte su una riga */
+.righe .una-riga a { flex: 0 0 auto; }
+.righe .sep { color: var(--tenue); }
 #lista-ritirati a { color: var(--tenue); cursor: default; }
 
 /* pezzi online: Polaroid in griglia con il titolo sotto */
@@ -76,6 +79,8 @@ button.pulsante { border: 0; background: none; font-family: var(--courier); }
 .elenco .altri .pulsante { font-size: 15px; letter-spacing: 0.1em; padding: 10px 0.7em; }
 .piede-scrivi { padding-top: 18px; border-top: 1px solid var(--riga); }
 .piede-scrivi .pulsante { color: var(--tenue); }
+.dimenticata { margin-top: 6px; }
+.dimenticata .pulsante { padding: 0; font-size: 12px; color: var(--tenue); }
 
 /* ---------- editor ---------- */
 
@@ -366,4 +371,4 @@ button.pulsante { border: 0; background: none; font-family: var(--courier); }
 .legenda summary .segno { display: inline-block; width: 1em; color: var(--tenue); }
 .legenda details[open] summary { margin-bottom: 14px; }
 .legenda details[open] .segno { transform: rotate(90deg); }
-@media (max-width: 420px) { .legenda dl { grid-template-columns: auto 1fr; gap: 6px 14px; } .legenda dd.tasto, .legenda .sez .quanti { display: none; } }   /* sul telefono niente tasti */
+@media (max-width: 420px) { .legenda dl { grid-template-columns: auto 1fr; gap: 6px 14px; } .legenda dd.tasto { display: none; } }   /* sul telefono niente tasti */

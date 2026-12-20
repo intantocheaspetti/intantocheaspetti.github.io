@@ -1,7 +1,7 @@
 /* Editor /scrivi. Parla direttamente con GitHub dal browser: niente server in mezzo.
    La chiave di GitHub è salvata nell'archivio cifrata (chiave.json) e si apre con la password,
-   che Bitwarden compila. Le bozze restano solo in questo browser (IndexedDB, più una copia
-   d'emergenza in localStorage quando la pagina si chiude). */
+   che Bitwarden compila. Le bozze stanno in questo browser (IndexedDB, più una copia d'emergenza
+   in localStorage quando la pagina si chiude) e, se c'è, anche nell'archivio privato delle bozze. */
 (function () {
   "use strict";
 
@@ -12,6 +12,8 @@
   var API = (cfg.api || "https://api.github.com").replace(/\/$/, "");
   var ARCH = cfg.archivio || "";
   var RAMO = cfg.ramo || "main";
+  var BOZZE = cfg.bozze || "";               // archivio privato delle bozze (account/bozze)
+  var AUTORE = { name: "sito", email: "41898282+github-actions[bot]@users.noreply.github.com" };
   var LATO_MAX = 2048;                       // foto più grandi vengono ridotte
   var ITER = 600000;                         // giri di PBKDF2 per la password
 
@@ -80,8 +82,9 @@
 
   // ---------------------------------------------------------------- GitHub
 
-  async function gh(metodo, percorso, corpo, t) {
-    var r = await fetch(API + "/repos/" + ARCH + percorso, {
+  // repo: "account/archivio". gh() parla con l'archivio del sito, ghB() con quello delle bozze.
+  async function chiama(repo, metodo, percorso, corpo, t) {
+    var r = await fetch(API + "/repos/" + repo + percorso, {
       method: metodo,
       headers: {
         "Authorization": "Bearer " + (t || token),
@@ -100,6 +103,7 @@
     }
     return dati;
   }
+  function gh(metodo, percorso, corpo, t) { return chiama(ARCH, metodo, percorso, corpo, t); }
   function spiegaErrore(e) {
     if (e.stato === 401) return "GitHub non riconosce la chiave: forse è scaduta o è stata revocata. Rifalla con [ cambia password o chiave ], in fondo all'elenco.";
     if (e.stato === 403) return "La chiave non ha i permessi giusti (servono Contents: lettura e scrittura).";
@@ -155,8 +159,7 @@
       }
       var albero = await gh("POST", "/git/trees", { base_tree: padre.tree.sha, tree: voci });
       var commit = await gh("POST", "/git/commits", {
-        message: messaggio(lavoro), tree: albero.sha, parents: [ref.object.sha],
-        author: { name: "sito", email: "41898282+github-actions[bot]@users.noreply.github.com" }
+        message: messaggio(lavoro), tree: albero.sha, parents: [ref.object.sha], author: AUTORE
       });
       try {
         await gh("PATCH", "/git/refs/heads/" + RAMO, { sha: commit.sha });
@@ -188,7 +191,7 @@
     }
   }
 
-  // ---------------------------------------------------------------- bozze (IndexedDB, solo su questo dispositivo)
+  // ---------------------------------------------------------------- bozze (IndexedDB, su questo dispositivo)
 
   var db = new Promise(function (ok, ko) {
     var r = indexedDB.open("scrivi", 1);
@@ -208,11 +211,15 @@
     var timer;
     return function (subito) {
       clearTimeout(timer);
+      // b.sporca: ci sono modifiche non ancora scritte qui. Torna false solo quando la scrittura è finita
+      // e nel frattempo non si è scritto altro (b.giro conta le modifiche).
       var fai = function () {
-        if (!bozza || !bozza.modificata) return Promise.resolve();
-        bozza.aggiornata = Date.now();
-        testo($("#stato"), "Bozza salvata su questo dispositivo.");
-        return archivioBozze("readwrite", function (s) { return s.put(bozza); });
+        if (!bozza || !bozza.modificata || bozza.sporca === false) return Promise.resolve();
+        var b = bozza, giro = b.giro;
+        b.aggiornata = Date.now();
+        b.daInviare = true;
+        testo($("#stato"), remoto.attivo ? "Bozza salvata." : "Bozza salvata su questo dispositivo.");
+        return scriviLocale(b).then(function () { if (b.giro === giro) b.sporca = false; inviaPresto(b.id); });
       };
       if (subito) return fai();
       timer = setTimeout(fai, 700);
@@ -226,13 +233,16 @@
   // non serve più; se invece è stata chiusa, alla riapertura dell'elenco torna nella bozza.
   var EMERGENZA = "scrivi-bozza-emergenza";
   function copiaEmergenza() {
-    if (!bozza || !bozza.modificata) return;
+    if (!bozza || !bozza.modificata || bozza.sporca === false) return;   // niente da salvare: è già tutto scritto
     try {
       localStorage.setItem(EMERGENZA, JSON.stringify({ id: bozza.id, titolo: bozza.titolo || "", alt: bozza.alt || "",
         testo: bozza.testo || "", aggiornata: Date.now() }));
     } catch (e) { /* senza localStorage resta il salvataggio normale */ }
   }
-  function nascosta() { copiaEmergenza(); salvaBozza(true); }
+  function nascosta() {
+    copiaEmergenza();
+    salvaBozza(true).then(function () { if (bozza && bozza.daInviare) inviaPresto(bozza.id, true); });
+  }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") nascosta();
     else try { localStorage.removeItem(EMERGENZA); } catch (e) {}
@@ -243,7 +253,8 @@
     try { c = JSON.parse(localStorage.getItem(EMERGENZA)); } catch (e) {}
     if (!c || !c.id) return;
     var b = await archivioBozze("readonly", function (s) { return s.get(c.id); });
-    if (b && b.aggiornata >= c.aggiornata) { localStorage.removeItem(EMERGENZA); return; }   // la bozza vera è già più nuova
+    if (b && (b.aggiornata >= c.aggiornata ||   // la bozza vera è già più nuova, o uguale
+        (b.titolo || "") === c.titolo && (b.alt || "") === c.alt && (b.testo || "") === c.testo)) { localStorage.removeItem(EMERGENZA); return; }
     try {
       var m;
       if (!b && (m = /^online-(\d+)$/.exec(c.id))) b = await pezzoOnline(+m[1]);
@@ -251,9 +262,267 @@
       else if (!b) b = { id: c.id, taglio: { z: 1, x: 0, y: 0 } };
     } catch (e) { return; }   // senza rete si riprova alla prossima apertura
     await archivioBozze("readwrite", function (s) {
-      return s.put(Object.assign(b, { titolo: c.titolo, alt: c.alt, testo: c.testo, aggiornata: c.aggiornata, modificata: true }));
+      return s.put(Object.assign(b, { titolo: c.titolo, alt: c.alt, testo: c.testo, aggiornata: c.aggiornata, modificata: true,
+        daInviare: true, sporca: false }));
     });
     localStorage.removeItem(EMERGENZA);
+  }
+
+  function leggiLocale(id) { return archivioBozze("readonly", function (s) { return s.get(id); }); }
+  function scriviLocale(b) { return archivioBozze("readwrite", function (s) { return s.put(b); }); }
+  function tutteLocali() { return archivioBozze("readonly", function (s) { return s.getAll(); }).then(function (l) { return l || []; }); }
+
+  // ---------------------------------------------------------------- bozze anche su GitHub
+  // Se c'è l'archivio privato delle bozze (impostazioni.json, "bozze"; di solito account/bozze) e la
+  // chiave può scriverci, ogni bozza va anche lì: bozze/ID.json (titolo, testo, alt text, taglio...)
+  // e, per un pezzo nuovo o una foto cambiata, bozze/ID.jpg. Così una bozza cominciata sul telefono
+  // si finisce sul PC, e non si perde se il browser cancella i suoi dati. La copia di questo browser
+  // si scrive sempre per prima; GitHub la riceve qualche secondo dopo, o appena torna la rete.
+  // b.remoto = { sha, foto }: com'erano i due file su GitHub l'ultima volta che li ha visti questo
+  // dispositivo. Se una bozza è cambiata su GitHub e anche qui, non si sceglie: si tengono tutte e due.
+
+  var remoto = { attivo: false, ramo: "main", controllato: null };
+  var DA_CANCELLARE = "scrivi-bozze-da-cancellare";
+  var CONFLITTO = { conflitto: true };
+  var avvisoSync = "";
+  function ghB(metodo, percorso, corpo) { return chiama(BOZZE, metodo, percorso, corpo); }
+  function percorsi(id) {
+    return { json: "bozze/" + id + ".json", foto: "bozze/" + id + ".jpg" };
+  }
+  // Una cosa alla volta con GitHub: invii, cancellazioni e letture delle bozze non si accavallano.
+  var coda = Promise.resolve();
+  function inCoda(fn) { var p = coda.then(fn); coda = p.catch(function () {}); return p; }
+
+  // C'è l'archivio delle bozze e questa chiave ci può scrivere? Si controlla una volta per chiave.
+  async function controllaRemoto() {
+    if (!BOZZE || !token || remoto.controllato === token) return;
+    remoto.attivo = false;
+    try {
+      var info = await ghB("GET", "");
+      remoto.controllato = token;
+      if (info.permissions && info.permissions.push === false) return;
+      remoto.ramo = info.default_branch || "main";
+      remoto.attivo = true;
+    } catch (e) {
+      if (!(e instanceof TypeError)) remoto.controllato = token;   // senza rete si riprova alla prossima apertura
+    }
+  }
+  // Tutti i file dell'archivio delle bozze: { percorso: sha }.
+  async function mappaAlbero(rif) {
+    var t;
+    try { t = await ghB("GET", "/git/trees/" + rif + "?recursive=1"); }
+    catch (e) {
+      if (e.stato !== 409) throw e;   // archivio appena creato e vuoto: ci metto un primo file
+      await ghB("PUT", "/contents/LEGGIMI.md", { message: "Archivio delle bozze",
+        content: b64(utf8("Bozze di /scrivi. Archivio privato: non renderlo pubblico.\n")), author: AUTORE, committer: AUTORE });
+      t = await ghB("GET", "/git/trees/" + rif + "?recursive=1");
+    }
+    var m = {};
+    (t.tree || []).forEach(function (e) { if (e.type === "blob") m[e.path] = e.sha; });
+    return m;
+  }
+  async function blobB(sha) {
+    var f = await ghB("GET", "/git/blobs/" + sha);
+    return deb64(f.content);
+  }
+  // Un commit nell'archivio delle bozze. prepara(mappa) guarda com'è l'archivio adesso (e può
+  // lanciare CONFLITTO) e dà i file: { percorso, dati } oppure { percorso, cancella: true }.
+  // Risponde con gli sha dei file scritti.
+  async function commitB(prepara, messaggio) {
+    for (var tentativo = 0; ; tentativo++) {
+      var ref = await ghB("GET", "/git/ref/heads/" + remoto.ramo);
+      var padre = await ghB("GET", "/git/commits/" + ref.object.sha);
+      var mappa = await mappaAlbero(padre.tree.sha);
+      var file = await prepara(mappa), voci = [], sha = {};
+      for (var i = 0; i < file.length; i++) {
+        var f = file[i];
+        if (f.cancella) { if (mappa[f.percorso]) voci.push({ path: f.percorso, mode: "100644", type: "blob", sha: null }); continue; }
+        sha[f.percorso] = (await ghB("POST", "/git/blobs", { content: b64(f.dati), encoding: "base64" })).sha;
+        voci.push({ path: f.percorso, mode: "100644", type: "blob", sha: sha[f.percorso] });
+      }
+      if (!voci.length) return sha;
+      var albero = await ghB("POST", "/git/trees", { base_tree: padre.tree.sha, tree: voci });
+      var commit = await ghB("POST", "/git/commits", { message: messaggio, tree: albero.sha, parents: [ref.object.sha], author: AUTORE });
+      try { await ghB("PATCH", "/git/refs/heads/" + remoto.ramo, { sha: commit.sha }); return sha; }
+      catch (e) { if (e.stato !== 422 || tentativo) throw e; }   // un altro dispositivo ha scritto nel frattempo: si riprova
+    }
+  }
+  function jsonBozza(b) {
+    return utf8(JSON.stringify({ id: b.id, n: b.n || null, pagina: b.pagina || null, titolo: b.titolo || "", alt: b.alt || "",
+      testo: b.testo || "", taglio: b.taglio || null, fotoNuova: !!b.fotoNuova, aggiornata: b.aggiornata || Date.now() }, null, 1) + "\n");
+  }
+  // La foto va su GitHub solo se non si può riprendere dal sito: pezzo nuovo o foto cambiata.
+  function fotoDaMandare(b) {
+    var serve = b.originale && !b.pagina && (!b.n || b.fotoNuova);
+    return serve && (b.fotoDaInviare || !b.remoto || !b.remoto.foto) ? b.originale : null;
+  }
+
+  var timerInvio = null;
+  function inviaPresto(id, subito) {
+    if (!remoto.attivo) return;
+    clearTimeout(timerInvio);
+    var fai = function () {
+      var qui = function (t) {
+        if (bozza && bozza.id === id && !$("#editor").hidden && /^Bozza salvata/.test($("#stato").textContent)) testo($("#stato"), t);
+      };
+      invia(id).then(function (ok) { if (ok) qui("Bozza salvata, anche su GitHub."); },
+                     function () { qui("Bozza salvata su questo dispositivo: su GitHub la mando appena c'è rete."); });
+    };
+    if (subito) fai(); else timerInvio = setTimeout(fai, 15000);   // non a ogni pausa: GitHub limita i salvataggi all'ora
+  }
+  function invia(id) {
+    if (!remoto.attivo) return Promise.resolve(false);
+    return inCoda(function () { return inviaOra(id, false); });
+  }
+  async function inviaOra(id, copia) {
+    var b = bozza && bozza.id === id ? bozza : await leggiLocale(id);
+    if (!b) return true;
+    if (b.remoto && !b.daInviare && !b.fotoDaInviare) return true;
+    var istante = b.aggiornata, foto = fotoDaMandare(b), p = percorsi(id), nuovo;
+    try {
+      if (foto || !b.remoto) {
+        var sha = await commitB(async function (m) {
+          if ((m[p.json] || null) !== (b.remoto ? b.remoto.sha : null)) throw CONFLITTO;
+          var f = [];
+          if (foto) f.push({ percorso: p.foto, dati: new Uint8Array(await foto.arrayBuffer()) });
+          f.push({ percorso: p.json, dati: jsonBozza(b) });
+          return f;
+        }, "Bozza");
+        nuovo = { sha: sha[p.json], foto: foto ? sha[p.foto] : (b.remoto ? b.remoto.foto : null) };
+      } else {
+        try {
+          var r = await ghB("PUT", "/contents/" + p.json, { message: "Bozza", content: b64(jsonBozza(b)), sha: b.remoto.sha,
+            branch: remoto.ramo, author: AUTORE, committer: AUTORE });
+          nuovo = { sha: r.content.sha, foto: b.remoto.foto };
+        } catch (e) {
+          // 409, 422 o 404: il file non è più quello che conoscevo? Se è così è un conflitto, se no l'errore è un altro.
+          if ([404, 409, 422].indexOf(e.stato) < 0) throw e;
+          var m = await mappaAlbero(remoto.ramo);
+          if ((m[p.json] || null) === b.remoto.sha) throw e;
+          throw CONFLITTO;
+        }
+      }
+    } catch (e) {
+      if (e === CONFLITTO && !copia) return tieniEntrambe(b);
+      throw e;
+    }
+    var ora = bozza && bozza.id === id ? bozza : await leggiLocale(id);
+    if (!ora) {   // tolta qui mentre la mandavo (pubblicata o eliminata): via anche da GitHub, con lo sha nuovo
+      if (id in daCancellare()) segnaDaCancellare(id, nuovo.sha);
+      return true;
+    }
+    ora.remoto = nuovo;
+    if (ora.aggiornata === istante) ora.daInviare = false;
+    if (foto && ora.originale === foto) ora.fotoDaInviare = false;
+    await scriviLocale(ora);
+    if (ora.daInviare) inviaPresto(id);
+    return true;
+  }
+  // La bozza è cambiata su GitHub (da un altro dispositivo) e anche qui: quella di qui diventa una
+  // bozza nuova, quella di GitHub torna con il suo nome alla prossima apertura dell'elenco.
+  async function tieniEntrambe(b) {
+    var vecchio = b.id;
+    var copia = Object.assign({}, b, { id: vecchio.replace(/-copia-\d+$/, "") + "-copia-" + Date.now(), remoto: null,
+      daInviare: true, fotoDaInviare: !!b.originale });
+    await archivioBozze("readwrite", function (s) { s.delete(vecchio); return s.put(copia); });
+    if (bozza === b) bozza = copia;
+    avvisoSync = "Una bozza era cambiata anche su un altro dispositivo: ho tenuto tutte e due le versioni.";
+    mostraAvviso();
+    return inviaOra(copia.id, true);
+  }
+  function mostraAvviso() {
+    if (!avvisoSync) return;
+    testo(!$("#elenco").hidden ? $("#stato-elenco") : $("#stato"), avvisoSync);
+  }
+
+  // Bozze tolte qui (pubblicate o eliminate) che vanno tolte anche da GitHub: { id: sha che conoscevo }.
+  // "" vuol dire: toglila comunque. Se su GitHub nel frattempo è cambiata, resta e torna tra le bozze.
+  function daCancellare() { try { return JSON.parse(localStorage.getItem(DA_CANCELLARE)) || {}; } catch (e) { return {}; } }
+  function segnaDaCancellare(id, sha) {
+    var l = daCancellare();
+    if (sha === null) delete l[id]; else l[id] = sha;
+    try { localStorage.setItem(DA_CANCELLARE, JSON.stringify(l)); } catch (e) {}
+  }
+  async function cancellaBozza(id) {
+    clearTimeout(timerInvio);
+    var b = await leggiLocale(id);
+    await archivioBozze("readwrite", function (s) { return s.delete(id); });
+    if (b && (b.remoto || remoto.attivo)) {
+      segnaDaCancellare(id, b.remoto ? b.remoto.sha : "");
+      if (remoto.attivo) inCoda(cancellaRemoteOra).catch(function () {});
+    }
+  }
+  async function cancellaRemoteOra() {
+    var l = daCancellare(), ids = Object.keys(l);
+    if (!ids.length) return;
+    await commitB(function (m) {
+      var f = [];
+      ids.forEach(function (id) {
+        var p = percorsi(id);
+        if (l[id] && m[p.json] && m[p.json] !== l[id]) return;
+        [p.json, p.foto].forEach(function (x) { if (m[x]) f.push({ percorso: x, cancella: true }); });
+      });
+      return f;
+    }, "Bozze tolte");
+    ids.forEach(function (id) { segnaDaCancellare(id, null); });
+  }
+
+  // All'apertura dell'elenco: prende da GitHub le bozze nuove o cambiate altrove, toglie quelle tolte
+  // altrove, e dice quali bozze di qui vanno mandate.
+  async function sincronizza() {
+    await cancellaRemoteOra();
+    var m = await mappaAlbero(remoto.ramo), su = {};
+    Object.keys(m).forEach(function (p) {
+      var x = /^bozze\/(.+)\.json$/.exec(p);
+      if (x) su[x[1]] = { sha: m[p], foto: m["bozze/" + x[1] + ".jpg"] || null };
+    });
+    var locali = await tutteLocali(), qui = {}, daMandare = [], id;
+    locali.forEach(function (b) { qui[b.id] = b; });
+    for (id in su) {
+      var r = su[id], b = qui[id];
+      if (b && b.remoto && b.remoto.sha === r.sha) { if (b.daInviare || b.fotoDaInviare) daMandare.push(id); continue; }
+      if (b && (b.daInviare || b.fotoDaInviare || !b.remoto)) { daMandare.push(id); continue; }   // cambiata qui e là: ci pensa invia
+      var j = JSON.parse(daUtf8(await blobB(r.sha)));
+      var nb = Object.assign(b || {}, j, { id: id, remoto: r, daInviare: false, fotoDaInviare: false, modificata: true, sporca: false });
+      ["n", "pagina", "taglio"].forEach(function (k) { if (nb[k] === null) delete nb[k]; });
+      if (!nb.taglio && !nb.pagina) nb.taglio = { z: 1, x: 0, y: 0 };
+      if (!b || !b.remoto || b.remoto.foto !== r.foto) { delete nb.originale; if (r.foto) nb.fotoRemota = r.foto; else delete nb.fotoRemota; }
+      await scriviLocale(nb);
+    }
+    for (var i = 0; i < locali.length; i++) {
+      var l = locali[i];
+      if (su[l.id]) continue;
+      if (l.remoto && !l.daInviare && !l.fotoDaInviare) { await archivioBozze("readwrite", function (s) { return s.delete(l.id); }); continue; }
+      if (l.remoto) { l.remoto = null; await scriviLocale(l); }   // tolta altrove ma cambiata qui: torna su GitHub
+      daMandare.push(l.id);
+    }
+    return daMandare;
+  }
+  async function inviaTutte(ids) {
+    for (var i = 0; i < ids.length; i++) { try { await invia(ids[i]); } catch (e) { break; } }
+    if (!$("#elenco").hidden) { await disegnaBozze(); mostraAvviso(); }
+    avvisoSync = "";
+  }
+
+  // Apre una bozza dell'elenco. Se la foto è rimasta su GitHub (bozza nata su un altro dispositivo),
+  // prima la scarica. Si rilegge la bozza dentro la coda, così non si apre una copia vecchia.
+  async function apriBozza(b, dove) {
+    var msg = dove || $("#stato-elenco");
+    b = (await inCoda(function () { return leggiLocale(b.id); })) || b;
+    if (!b.originale && !b.pagina && (b.fotoRemota || b.n)) {
+      testo(msg, "Scarico la foto…");
+      try {
+        b.originale = b.fotoRemota ? new Blob([await blobB(b.fotoRemota)], { type: "image/jpeg" }) : (await pezzoOnline(b.n)).originale;
+        delete b.fotoRemota;
+        await scriviLocale(b);
+        testo(msg, "");
+      } catch (e) {
+        testo(msg, "Per aprire questa bozza serve la sua foto, che è su GitHub. " + spiegaErrore(e));
+        return false;
+      }
+    }
+    await apriEditor(b);
+    return true;
   }
 
   // Il nome del sito riporta al sito vero: dall'editor, prima si salva la bozza.
@@ -434,22 +703,28 @@
       c = v.slice(a - n, a) === segno && v.slice(b, b + n) === segno;
     }
     if (b > a && c) {   // c'è già: lo tolgo
-      area.setRangeText(v.slice(a, b), a - n, b + n, "select");
+      inserisci(a - n, b + n, v.slice(a, b));
+      area.setSelectionRange(a - n, b - n);
     } else {
-      area.setRangeText(segno + v.slice(a, b) + segno, a, b, "end");
+      inserisci(a, b, segno + v.slice(a, b) + segno);
       area.setSelectionRange(a + n, b + n);
     }
+  }
+  // Scrive nel testo come se fosse battuto: così Ctrl+Z annulla anche gli stili e i link.
+  function inserisci(da, a, nuovo) {
     area.focus();
-    area.dispatchEvent(new Event("input"));
+    area.setSelectionRange(da, a);
+    if (!document.execCommand("insertText", false, nuovo)) {
+      area.setRangeText(nuovo, da, a, "end");
+      area.dispatchEvent(new Event("input"));
+    }
   }
   // Link: le parole selezionate tra quadre, e "https://" già selezionato, pronto per incollarci sopra l'indirizzo.
   function collega() {
     var a = area.selectionStart, b = area.selectionEnd, parole = area.value.slice(a, b) || "parole";
-    area.setRangeText("[" + parole + "](https://)", a, b, "end");
+    inserisci(a, b, "[" + parole + "](https://)");
     if (a === b) area.setSelectionRange(a + 1, a + 1 + parole.length);
     else area.setSelectionRange(a + parole.length + 3, a + parole.length + 11);
-    area.focus();
-    area.dispatchEvent(new Event("input"));
   }
   var TASTI = { i: "*", b: "**", e: "==", u: "__" };
   area.addEventListener("keydown", function (e) {
@@ -474,7 +749,7 @@
     if (!bozza.modificata) return;
     var cosa = bozza.pagina ? "alla pagina " + bozza.pagina : "al pezzo #" + n;
     if (!(await chiedi("Annullo le modifiche non pubblicate " + cosa + " e torno alla versione online? Non si recuperano.", "sì, annulla le modifiche"))) return;
-    await archivioBozze("readwrite", function (s) { return s.delete(bozza.id); });
+    await cancellaBozza(bozza.id);
     bozza.modificata = false;
     var dove = window.scrollY;
     testo($("#stato"), "Torno alla versione online…");
@@ -537,6 +812,7 @@
   }
   function apriEditor(b, restaQui) {
     bozza = b;
+    b.sporca = false;   // quello che si apre è già scritto (o è un pezzo nuovo vuoto)
     document.documentElement.classList.toggle("modo-pagina", !!b.pagina);
     if (b.pagina) {
       titoloEl.className = "ev t1";
@@ -575,9 +851,10 @@
   });
   titoloEl.addEventListener("input", function () {
     if (!titoloEl.textContent.trim() && titoloEl.innerHTML) titoloEl.innerHTML = "";
-    bozza.titolo = titoloEl.textContent; bozza.modificata = true; statoPezzo(); salvaBozza();
+    bozza.titolo = titoloEl.textContent; segnaModifica(); statoPezzo(); salvaBozza();
   });
-  area.addEventListener("input", function () { bozza.testo = area.value; bozza.modificata = true; disegnaSpecchio(); salvaBozza(); });
+  area.addEventListener("input", function () { bozza.testo = area.value; segnaModifica(); disegnaSpecchio(); salvaBozza(); });
+  function segnaModifica() { bozza.modificata = true; bozza.sporca = true; bozza.giro = (bozza.giro || 0) + 1; }
   // il campo del testo alternativo cresce con il testo, senza barra di scorrimento
   function altezzaAlt() { var t = $("#alt"); cresci(t, function () { return t.scrollHeight + 2; }); }
 
@@ -591,7 +868,7 @@
     campo.style.height = altezza() + "px";
     box.style.minHeight = "";
   }
-  $("#alt").addEventListener("input", function () { bozza.alt = $("#alt").value; bozza.modificata = true; altezzaAlt(); statoPezzo(); salvaBozza(); });
+  $("#alt").addEventListener("input", function () { bozza.alt = $("#alt").value; segnaModifica(); altezzaAlt(); statoPezzo(); salvaBozza(); });
   window.addEventListener("resize", function () { if (bozza) disegnaSpecchio(); });
 
   function scegliFoto() { $("#file-foto").click(); }
@@ -602,11 +879,11 @@
     this.value = "";
     if (!f) return;
     testo($("#stato"), "Preparo la foto…");
-    var prima = { originale: bozza.originale, taglio: bozza.taglio, fotoNuova: bozza.fotoNuova };
+    var prima = { originale: bozza.originale, taglio: bozza.taglio, fotoNuova: bozza.fotoNuova, fotoDaInviare: bozza.fotoDaInviare };
     try {
       bozza.originale = f.slice(0, f.size, f.type || "image/jpeg");
       bozza.taglio = { z: 1, x: 0, y: 0 };
-      bozza.fotoNuova = true; bozza.modificata = true;
+      bozza.fotoNuova = true; bozza.fotoDaInviare = true; segnaModifica();
       await mostraFoto();
       statoPezzo();
       salvaBozza(true);
@@ -626,7 +903,7 @@
   }
   function cambiaTaglio(fn) {
     fn(bozza.taglio); limita(bozza.taglio); disegnaTaglio();
-    bozza.fotoNuova = true; bozza.modificata = true; scriviNote(); statoPezzo(); salvaBozza();
+    bozza.fotoNuova = true; segnaModifica(); scriviNote(); statoPezzo(); salvaBozza();
   }
   $("#regola").addEventListener("click", function () { regola(true); });
   $("#fatto").addEventListener("click", function () { regola(false); });
@@ -660,15 +937,32 @@
     cambiaTaglio(function (t) { t.z *= Math.exp(-e.deltaY * 0.0015); });
   }, { passive: false });
 
-  // [ salva ]: mette da parte la bozza su questo dispositivo e torna all'elenco, dicendolo.
+  // [ salva ]: mette da parte la bozza (qui e, se c'è, su GitHub) e torna all'elenco, dicendolo.
   $("#salva").addEventListener("click", async function () {
-    var b = bozza, cosa = !b.modificata ? "" :
-      b.pagina ? "Modifiche alla pagina " + b.pagina + " salvate su questo dispositivo: non sono ancora online." :
-      b.n ? "Correzioni al pezzo #" + b.n + " salvate su questo dispositivo: non sono ancora online." :
-      "Bozza salvata su questo dispositivo.";
+    var b = bozza, bottone = this;
     try { await salvaBozza(true); }
     catch (e) { testo($("#stato"), "Non riesco a salvare la bozza su questo dispositivo."); return; }
-    testo($("#stato-elenco"), cosa);
+    var dove = "su questo dispositivo";
+    if (b.modificata && remoto.attivo && (b.daInviare || b.fotoDaInviare || !b.remoto)) {
+      clearTimeout(timerInvio);
+      bottone.disabled = true;
+      testo($("#stato"), "Salvo anche su GitHub…");
+      var esito = await Promise.race([
+        invia(b.id).then(function () { return "ok"; }, function () { return "no"; }),
+        new Promise(function (ok) { setTimeout(function () { ok("tardi"); }, 15000); })]);
+      bottone.disabled = false;
+      dove = esito === "ok" ? "anche su GitHub" : esito === "tardi" ? "su questo dispositivo (su GitHub sta arrivando)"
+                                                                     : "su questo dispositivo (su GitHub la mando appena c'è rete)";
+    } else if (b.modificata && remoto.attivo) {
+      dove = "anche su GitHub";
+    }
+    b = bozza;   // dopo un conflitto la bozza aperta può essere diventata una copia
+    var cosa = !b.modificata ? "" :
+      b.pagina ? "Modifiche alla pagina " + b.pagina + " salvate " + dove + ": non sono ancora online." :
+      b.n ? "Correzioni al pezzo #" + b.n + " salvate " + dove + ": non sono ancora online." :
+      "Bozza salvata " + dove + ".";
+    testo($("#stato-elenco"), avvisoSync || cosa);
+    avvisoSync = "";
     apriElenco();
   });
 
@@ -679,7 +973,7 @@
     if (!(await chiedi("Elimino definitivamente la bozza" + (tit ? " \"" + tit + "\"" : " di questo pezzo nuovo") + "?", "sì, elimina", "pericolo"))) return;
     var id = bozza.id;
     bozza.modificata = false;
-    await archivioBozze("readwrite", function (s) { return s.delete(id); });
+    await cancellaBozza(id);
     await apriElenco();
     testo($("#stato-elenco"), "Pezzo nuovo eliminato.");
   });
@@ -716,10 +1010,10 @@
         return { n: n, file: file };
       }, function (l) { return "Pezzo #" + l.n + (nuovo ? "" : " corretto"); });
       var n = esito.lavoro.n;
-      await archivioBozze("readwrite", function (s) { return s.delete(b.id); });
+      await cancellaBozza(b.id);
       if (nuovo) pezziOnline.push({ n: n, titolo: b.titolo.trim() });
       else pezziOnline.forEach(function (p) { if (p.n === n) p.titolo = b.titolo.trim(); });
-      bozza = Object.assign({}, b, { n: n, id: "online-" + n, fotoNuova: false, modificata: false });
+      bozza = Object.assign({}, b, { n: n, id: "online-" + n, fotoNuova: false, modificata: false, remoto: null, daInviare: false, fotoDaInviare: false });
       scriviNote();
       document.querySelectorAll(".solo-online").forEach(function (x) { x.hidden = false; });
       $("#box-versioni").hidden = true;
@@ -748,7 +1042,7 @@
   }
   async function apriPagina(nome, bozze) {
     var esistente = (bozze || []).find(function (b) { return b.id === "pagina-" + nome; });
-    if (esistente) { await apriEditor(esistente); testo($("#stato"), "Ho riaperto le modifiche non ancora pubblicate."); return; }
+    if (esistente) { if (await apriBozza(esistente)) testo($("#stato"), "Ho riaperto le modifiche non ancora pubblicate."); return; }
     testo($("#stato-elenco"), "Apro la pagina " + nome + "…");
     try {
       var p = await paginaOnline(nome);
@@ -769,8 +1063,8 @@
       var esito = await pubblica(async function () {
         return { file: [{ percorso: "pagine/" + b.pagina + ".txt", dati: utf8(inTxtPagina(b)) }] };
       }, function () { return "Pagina " + b.pagina + " aggiornata"; });
-      await archivioBozze("readwrite", function (s) { return s.delete(b.id); });
-      bozza = Object.assign({}, b, { modificata: false });
+      await cancellaBozza(b.id);
+      bozza = Object.assign({}, b, { modificata: false, remoto: null, daInviare: false });
       statoPezzo();
       testo($("#stato"), "Pubblicata. GitHub sta costruendo il sito…");
       seguiCostruzione(esito.sha, b.pagina);
@@ -806,7 +1100,7 @@
         file.push({ percorso: "pezzi/ritirati.json", dati: utf8(JSON.stringify(lista, null, 1) + "\n") });
         return { n: n, file: file };
       }, function () { return "Pezzo #" + n + " nascosto"; });
-      await archivioBozze("readwrite", function (s) { return s.delete("online-" + n); });
+      await cancellaBozza("online-" + n);
       bozza.modificata = false;
       pezziOnline = pezziOnline.filter(function (p) { return p.n !== n; });
       await apriElenco();
@@ -884,8 +1178,11 @@
       if (!immagine) {
         try { immagine = await leggiFileGrezzo("pezzi/" + n + ".jpg"); } catch (e) { immagine = bozza.originale; }
       }
+      var vecchia = await leggiLocale("online-" + n);   // se c'è già una bozza di correzioni, si tiene il suo stato su GitHub
       await apriEditor(Object.assign(t, { id: "online-" + n, n: n, originale: immagine, taglio: { z: 1, x: 0, y: 0 },
-        fotoNuova: fotoDiversa, modificata: true, aggiornata: Date.now() }));
+        fotoNuova: fotoDiversa, fotoDaInviare: fotoDiversa, modificata: true, sporca: true, aggiornata: Date.now(),
+        remoto: vecchia ? vecchia.remoto : undefined }));
+      segnaModifica();
       salvaBozza(true);
       testo($("#stato"), "Versione del " + oggi(v.data) + ": se la pubblichi, torna online al posto di quella attuale.");
     } catch (e) {
@@ -970,29 +1267,13 @@
     pezziOnline = pezziOnline.filter(function (p) { return !ritirati.some(function (r) { return r.n === p.n; }); });
     pezziOnline.sort(function (a, b) { return b.n - a.n; });
     try { await recuperaEmergenza(); } catch (e) { /* la copia resta per la prossima volta */ }
-    var bozze = (await archivioBozze("readonly", function (s) { return s.getAll(); })) || [];
-    bozze.sort(function (a, b) { return b.aggiornata - a.aggiornata; });
-
-    var ulB = $("#lista-bozze");
-    ulB.innerHTML = "";
-    $("#box-bozze").hidden = !bozze.length;
-    bozze.forEach(function (b) {
-      var li = document.createElement("li");
-      li.innerHTML = '<span class="n"></span><a></a><span class="quando"></span><button class="pulsante" type="button">[ elimina ]</button>';
-      testo(li.children[0], b.pagina ? "pagina" : b.n ? "#" + b.n : "nuovo");
-      testo(li.children[1], (b.titolo || "").trim() || "(senza titolo)");
-      testo(li.children[2], oggi(b.aggiornata));
-      li.children[1].href = "#";
-      li.children[1].onclick = function (e) { e.preventDefault(); apriEditor(b); };
-      li.children[3].onclick = async function () {
-        if (await chiedi("Elimino definitivamente la bozza \"" + ((b.titolo || "").trim() || "senza titolo") + "\"?", "sì, elimina", "pericolo")) {
-          await archivioBozze("readwrite", function (s) { return s.delete(b.id); });
-          apriElenco();
-        }
-      };
-      ulB.appendChild(li);
-    });
-    bozzeElenco = bozze;
+    var daMandare = [];
+    await controllaRemoto();
+    if (remoto.attivo) {
+      try { daMandare = await inCoda(sincronizza); }
+      catch (e) { if (!problema) problema = "Non riesco a leggere le bozze su GitHub. " + spiegaErrore(e); }
+    }
+    await disegnaBozze();
     testo($("#quanti-online"), pezziOnline.length === 1 ? "1 pezzo" : pezziOnline.length + " pezzi");
     $("#cerca").hidden = pezziOnline.length <= PER_GIRO;
     if ($("#cerca").hidden) $("#cerca").value = "";
@@ -1010,6 +1291,34 @@
       ulR.appendChild(li);
     });
     if (problema) testo($("#stato-elenco"), problema);
+    if (daMandare.length) inviaTutte(daMandare);
+  }
+  // Le bozze dell'elenco.
+  async function disegnaBozze() {
+    var tutte = await tutteLocali();
+    tutte.sort(function (a, b) { return b.aggiornata - a.aggiornata; });
+    var bozze = tutte;
+    testo($("#dove-bozze"), remoto.attivo ? "anche su GitHub" : "su questo dispositivo");
+    var ulB = $("#lista-bozze");
+    ulB.innerHTML = "";
+    $("#box-bozze").hidden = !bozze.length;
+    bozze.forEach(function (b) {
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="n"></span><a></a><span class="quando"></span><button class="pulsante" type="button">[ elimina ]</button>';
+      testo(li.children[0], b.pagina ? "pagina" : b.n ? "#" + b.n : "nuovo");
+      testo(li.children[1], (b.titolo || "").trim() || "(senza titolo)");
+      testo(li.children[2], oggi(b.aggiornata));
+      li.children[1].href = "#";
+      li.children[1].onclick = function (e) { e.preventDefault(); apriBozza(b); };
+      li.children[3].onclick = async function () {
+        if (await chiedi("Elimino definitivamente la bozza \"" + ((b.titolo || "").trim() || "senza titolo") + "\"?", "sì, elimina", "pericolo")) {
+          await cancellaBozza(b.id);
+          disegnaBozze();
+        }
+      };
+      ulB.appendChild(li);
+    });
+    bozzeElenco = bozze;
   }
   // Testo e foto originale si chiedono a GitHub insieme. Se l'originale non arriva, si usa la copia del sito.
   async function pezzoOnline(n) {
@@ -1025,7 +1334,7 @@
   }
   async function apriPezzoOnline(n, bozze) {
     var esistente = bozze.find(function (b) { return b.id === "online-" + n; });
-    if (esistente) { apriEditor(esistente); testo($("#stato"), "Ho riaperto le correzioni non ancora pubblicate."); return; }
+    if (esistente) { if (await apriBozza(esistente)) testo($("#stato"), "Ho riaperto le correzioni non ancora pubblicate."); return; }
     testo($("#stato-elenco"), "Apro il pezzo #" + n + "…");
     try {
       var p = await pezzoOnline(n);
@@ -1044,7 +1353,15 @@
     $("#password").value = "";
     mostra("accesso");
   });
-  $("#cambia-chiave").addEventListener("click", function () { mostra("prima"); });
+  function apriPrima(dimenticata) {
+    $("#nota-dimenticata").hidden = !dimenticata;
+    $("#prima-indietro").hidden = false;
+    testo($("#msg-prima"), "");
+    mostra("prima");
+  }
+  $("#cambia-chiave").addEventListener("click", function () { apriPrima(false); });
+  $("#dimenticata").addEventListener("click", function () { apriPrima(true); });
+  $("#prima-indietro").addEventListener("click", function () { if (token) apriElenco(); else mostra("accesso"); });
 
   // ---------------------------------------------------------------- accesso
 
@@ -1087,8 +1404,7 @@
       try { vecchio = await gh("GET", "/contents/chiave.json?ref=" + RAMO, null, tok); } catch (err) { if (err.stato !== 404) throw err; }
       await gh("PUT", "/contents/chiave.json", {
         message: "Chiave per /scrivi", content: b64(utf8(testoChiave)), branch: RAMO,
-        sha: vecchio ? vecchio.sha : undefined,
-        author: { name: "sito", email: "41898282+github-actions[bot]@users.noreply.github.com" }
+        sha: vecchio ? vecchio.sha : undefined, author: AUTORE
       }, tok);
       token = tok;
       try { sessionStorage.setItem("scrivi-chiave", token); } catch (err) {}
