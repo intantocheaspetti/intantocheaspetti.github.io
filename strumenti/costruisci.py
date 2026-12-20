@@ -643,7 +643,8 @@ def pagina_scrivi(imp, risorse):
              f'style-src \'self\'; img-src \'self\' blob: data:; connect-src \'self\' {esc(imp["api"])}; '
              f'object-src \'none\'; base-uri \'none\'; form-action \'self\'">\n')
     dati = (f'data-archivio="{esc(imp["archivio"])}" data-ramo="{esc(imp["ramo"])}" '
-            f'data-api="{esc(imp["api"])}" data-sito="{esc(imp["indirizzo"].rstrip("/"))}"')
+            f'data-api="{esc(imp["api"])}" data-sito="{esc(imp["indirizzo"].rstrip("/"))}" '
+            f'data-bozze="{esc(imp.get("bozze", ""))}"')
     # maximum-scale=1: l'iPhone non ingrandisce la pagina quando si tocca un campo con il testo
     # piccolo (testo alternativo); lo zoom con due dita resta possibile.
     return testa(imp, f"Scrivi – {imp['nome']}", risorse,
@@ -666,15 +667,17 @@ def pagina_scrivi(imp, risorse):
 <nav class="pulsanti"><button class="pulsante" type="submit"><span aria-hidden="true">[ </span>entra<span aria-hidden="true"> ]</span></button></nav>
 <p id="msg-accesso" class="tenue" aria-live="polite"></p>
 </form>
+<p class="dimenticata"><button id="dimenticata" class="pulsante" type="button">[ password dimenticata ]</button></p>
 </main>
 
 <main id="prima" class="scrivi-vista servizio" hidden>
 <p class="testa-sito">{nome_sito(imp)}</p>
 <h1 class="titolo"><span class="ev t0">Prima configurazione</span></h1>
+<p id="nota-dimenticata" class="avviso" hidden>La password non si recupera: senza, la chiave salvata non si apre più. Ne serve una nuova: creala su GitHub come qui sotto e scegli una password nuova. Le bozze non si perdono. Dopo, su GitHub, elimina la chiave vecchia.</p>
 <p>Serve una volta sola. /scrivi pubblica parlando direttamente con GitHub, e per farlo usa una chiave che dai tu. La chiave viene salvata nell'archivio cifrata con la password che scegli qui: da quel momento, su qualunque telefono o computer, basta la password.</p>
 <div class="riquadro-nota"><ol>
 <li>Su GitHub, dall'account del sito: Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.</li>
-<li>Repository access: Only select repositories, e scegli l'archivio del sito.</li>
+<li>Repository access: Only select repositories, e scegli l'archivio del sito e, se l'hai creato, l'archivio privato delle bozze.</li>
 <li>Permissions, Repository: Contents in lettura e scrittura; Actions in sola lettura (serve a sapere quando il pezzo è online).</li>
 <li>Expiration: nessuna scadenza, oppure un anno (poi si rifà da qui).</li>
 </ol></div>
@@ -683,7 +686,7 @@ def pagina_scrivi(imp, risorse):
 <label class="campo"><span>chiave di GitHub</span><input id="nuovo-token" type="password" autocomplete="off" required></label>
 <label class="campo"><span>password nuova (almeno 16 caratteri: falla generare da Bitwarden)</span><input id="nuova-password" name="password" type="password" autocomplete="new-password" required></label>
 <label class="campo"><span>ripeti la password</span><input id="ripeti-password" type="password" autocomplete="new-password" required></label>
-<nav class="pulsanti"><button class="pulsante" type="submit"><span aria-hidden="true">[ </span>salva ed entra<span aria-hidden="true"> ]</span></button></nav>
+<nav class="pulsanti"><button class="pulsante" type="submit"><span aria-hidden="true">[ </span>salva ed entra<span aria-hidden="true"> ]</span></button><button id="prima-indietro" class="pulsante" type="button" hidden>[ indietro ]</button></nav>
 <p id="msg-prima" class="tenue" aria-live="polite"></p>
 </form>
 </main>
@@ -692,17 +695,17 @@ def pagina_scrivi(imp, risorse):
 <p class="testa-sito">{nome_sito(imp)}</p>
 <div class="elenco-testa"><h1 class="titolo"><span class="ev t1">Scrivi</span></h1><span class="dx"><button id="nuovo" class="pulsante piu" type="button" aria-label="Nuovo pezzo">[ + ]</button><button id="esci" class="pulsante" type="button">[ esci ]</button></span></div>
 <p id="stato-elenco" class="tenue" aria-live="polite"></p>
-<section id="box-bozze" hidden><h2 class="sez">bozze <span class="quanti">su questo dispositivo</span></h2>
+<section id="box-bozze" hidden><h2 class="sez">bozze <span class="quanti" id="dove-bozze">su questo dispositivo</span></h2>
 <ul id="lista-bozze" class="righe"></ul></section>
 <section><div class="sez sez-online"><h2>online <span class="quanti" id="quanti-online"></span></h2><input id="cerca" class="cerca" type="search" placeholder="cerca titolo o numero" aria-label="Cerca titolo o numero" autocomplete="off" spellcheck="false" hidden></div>
 <div id="griglia-online" class="griglia griglia-scrivi"></div>
 <p class="altri" id="altri-online" hidden><button class="pulsante evidenziato" type="button">[ mostra altri ]</button><span class="quanti"></span></p></section>
 <section id="box-pagine"><h2 class="sez">pagine</h2>
-<ul id="lista-pagine" class="righe"><li><span class="n">pagina</span><a href="#" data-pagina="privacy">Privacy</a></li><li><span class="n">pagina</span><a href="#" data-pagina="segui">Segui</a></li></ul></section>
+<ul id="lista-pagine" class="righe"><li class="una-riga"><a href="#" data-pagina="privacy">Privacy</a><span class="sep" aria-hidden="true">·</span><a href="#" data-pagina="segui">Segui</a></li></ul></section>
 <section id="box-ritirati" hidden><h2 class="sez">nascosti</h2>
 <ul id="lista-ritirati" class="righe"></ul></section>
 <section class="legenda"><details>
-<summary><h2 class="sez"><span class="segno" aria-hidden="true">›</span>come si scrive <span class="quanti">Ctrl sul PC, Cmd sul Mac</span></h2></summary>
+<summary><h2 class="sez"><span class="segno" aria-hidden="true">›</span>come si scrive</h2></summary>
 <dl class="testo">
 <dt>*corsivo*</dt><dd><em>corsivo</em></dd><dd class="tasto">Ctrl+I</dd>
 <dt>**grassetto**</dt><dd><strong>grassetto</strong></dd><dd class="tasto">Ctrl+B</dd>
@@ -872,6 +875,8 @@ def costruisci():
     imp = {"percorso": "/", "dominio": "", "ramo": "main", "api": "https://api.github.com",
            "descrizione": "Storie brevi, da leggere mentre aspetti."}
     imp.update(json.load(open(IMPOSTAZIONI, encoding="utf-8")))
+    if not imp.get("bozze") and "/" in imp.get("archivio", ""):
+        imp["bozze"] = imp["archivio"].split("/")[0] + "/bozze"   # archivio privato delle bozze di /scrivi
     impronte = json.load(open(IMPRONTE, encoding="utf-8")) if os.path.exists(IMPRONTE) else {}
 
     print("Leggo i pezzi…")
