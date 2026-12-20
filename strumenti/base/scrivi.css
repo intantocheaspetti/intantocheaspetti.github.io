@@ -98,6 +98,24 @@ button.pulsante { border: 0; background: none; font-family: var(--courier); }
 }
 .finestra.regolando { touch-action: none; cursor: grab; outline: 1px dashed rgba(36, 53, 122, 0.7); outline-offset: 3px; }
 .finestra.regolando:active { cursor: grabbing; }
+/* una foto trascinata dal computer sopra l'editor */
+.finestra.arriva::after {
+  content: "[ lascia qui la foto ]";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 15, 12, 0.85);
+  outline: 1px dashed #FFE14A;
+  outline-offset: -10px;
+  color: #FFE14A;
+  font: 13px var(--courier);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
 .polaroid .finestra img {
   position: absolute;
   max-width: none;

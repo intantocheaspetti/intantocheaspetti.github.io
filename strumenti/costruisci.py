@@ -672,9 +672,9 @@ def pagina_scrivi(imp, risorse):
 
 <main id="prima" class="scrivi-vista servizio" hidden>
 <p class="testa-sito">{nome_sito(imp)}</p>
-<h1 class="titolo"><span class="ev t0">Prima configurazione</span></h1>
+<h1 class="titolo"><span class="ev t0" id="titolo-prima">Prima configurazione</span></h1>
 <p id="nota-dimenticata" class="avviso" hidden>La password non si recupera: senza, la chiave salvata non si apre più. Ne serve una nuova: creala su GitHub come qui sotto e scegli una password nuova. Le bozze non si perdono. Dopo, su GitHub, elimina la chiave vecchia.</p>
-<p>Serve una volta sola. /scrivi pubblica parlando direttamente con GitHub, e per farlo usa una chiave che dai tu. La chiave viene salvata nell'archivio cifrata con la password che scegli qui: da quel momento, su qualunque telefono o computer, basta la password.</p>
+<p id="spiega-prima">Serve una volta sola. /scrivi pubblica parlando direttamente con GitHub, e per farlo usa una chiave che dai tu. La chiave viene salvata nell'archivio cifrata con la password che scegli qui: da quel momento, su qualunque telefono o computer, basta la password.</p>
 <div class="riquadro-nota"><ol>
 <li>Su GitHub, dall'account del sito: Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.</li>
 <li>Repository access: Only select repositories, e scegli l'archivio del sito e, se l'hai creato, l'archivio privato delle bozze.</li>
